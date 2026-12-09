@@ -23,5 +23,6 @@ WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /app/artifacts/icd11.duckdb /app/artifacts/icd11.duckdb
 COPY --from=build /app/artifacts/models /app/artifacts/models
+COPY --from=build /app/data/WHO-NOTICE.md /app/WHO-NOTICE.md
 COPY --from=build /root/.duckdb /root/.duckdb
 ENTRYPOINT ["/app/.venv/bin/morbitype"]

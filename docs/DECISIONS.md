@@ -167,3 +167,11 @@
 - **Options** Ship the local DuckDB file, fetch WHO during the grading build, or package a portable source archive.
 - **Evidence** WHO terms sections 1.2–1.3 permit incorporation subject to source attribution, preservation of identifiers and no unauthorized adaptation. The existing cached hierarchy has complete coverage according to earlier recorded checks. A round-trip and atomic-rejection test is added; archive export, size, clean-clone build and score still need local verification.
 - **Revisit** Inspect the actual archive and applicable terms before distributing it. If the bundle is too large or compliance is uncertain, keep the title-only build.
+
+## 2026-12-10 — Keep evaluation entry points small and source identifiers intact
+
+- **Commit reference** Containing commit, parent `1521ca6`.
+- **Decision** Keep the script as argument parsing and official label normalization; place evaluation and summary logic in the package. Preserve report metrics, prediction files, pacing and key rotation. Retain full source URI and title for candidates and relatives in hosted context; allow a minimal context when optional metadata exceeds the bound.
+- **Options** Continue expanding the script, or separate evaluation from its CLI. Strip source identifiers for token economy, or preserve identifiers and omit optional detail first.
+- **Evidence** Source inspection found a large evaluation entry point and stripped hierarchy URIs in the ranker context. The WHO terms require source code, title and URI in storage/transmission when incorporating the classification. Existing metrics and cost limits remain; a summary regression and candidate URI assertion are added. Full evaluation and token-budget effects are pending.
+- **Revisit** Run the 60-note local and hosted evaluations and compare actual output coverage, ranking, costs and context-limit counts.

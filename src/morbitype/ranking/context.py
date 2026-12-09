@@ -41,10 +41,19 @@ def candidate_context(connection, candidates: list[Candidate], *, detail_chars: 
 def prepare_prompt(note: str, context: list[dict], schema: dict, max_input_bytes: int) -> tuple[str, int] | None:
     """Reduce optional detail, keeping the original note and all candidate codes."""
     # Compact metadata progressively, preserving every candidate and the original note.
-    for chars in (160, 80, 32):
+    for chars in (160, 80, 32, 0):
         compact = []
         for candidate in context:
             item = dict(candidate)
+            if chars == 0:
+                # Last resort: retain every code, full title, URI and retrieval ranks.
+                item = {
+                    key: value
+                    for key, value in item.items()
+                    if key in {"code", "title", "uri", "leaf", "residual", "unspecified", "lexical_rank", "semantic_rank"}
+                }
+                compact.append(item)
+                continue
             for field in ("definition", "long_definition", "coding_note"):
                 if item.get(field):
                     item[field] = item[field][:chars]
@@ -58,9 +67,9 @@ def prepare_prompt(note: str, context: list[dict], schema: dict, max_input_bytes
                 if item.get(field):
                     item[field] = [
                         {
-                            key: (value[:chars] if isinstance(value, str) and key == "title" else value)
+                            key: value
                             for key, value in relative.items()
-                            if key != "uri" and value is not None
+                            if value is not None
                         }
                         for relative in item[field][: 1 if chars == 32 else 3]
                     ]

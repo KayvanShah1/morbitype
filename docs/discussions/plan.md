@@ -148,6 +148,12 @@ Final local verification passed all 20 tests, relevant Ruff checks and 69 local 
 
 Implementation and actual results are maintained in the [clinical ranking report](clinical-ranking.md). Groq results are development-only. The clean-clone artifact remains title-only.
 
+## Finalization refactor (pending local verification)
+
+The refactor branch reorganizes retrieval into `retrieval/search.py` and `retrieval/fusion.py`, clinical ranking into `ranking/client.py` and `ranking/context.py`, and evaluation into `evaluation.py` with the existing script as a thin entry point. Automatic clinical ranking and local fallback now reuse one retrieval result. Existing model, schema, fusion weights and development key rotation remain. No new accuracy or latency result is claimed until local evaluation.
+
+The optional compressed WHO archive can now be exported from the existing full cache and restored before indexing inside Docker. See the [offline build instructions](../../data_integration/README.md#offline-enriched-build) and [source attribution](../../data/WHO-NOTICE.md). The archive must be inspected and committed by the user if appropriate; it is not included in this branch yet. The title-only path remains available. Verify both clean-clone build paths and use the official scorer for final numbers.
+
 ## P0 — Evaluation and submission
 
 - [ ] Create independent, verified synthetic/de-identified cases across unseen chapters, multilingual text, negation, uncertainty, comorbidity, sibling/parent specificity and unspecified codes. Cite versioned WHO evidence and flag uncertain labels. Keep them separate from development; do not claim hidden score is measured.

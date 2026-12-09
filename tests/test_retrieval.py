@@ -209,6 +209,7 @@ def test_batched_candidate_metadata_contains_available_fields(indexed):
         context = candidate_context(connection, [Candidate("ZZ02", lexical_rank=1), Candidate("ZZ01", semantic_rank=2)])
         assert [item["code"] for item in context] == ["ZZ02", "ZZ01"]
         assert context[0]["lexical_rank"] == 1 and context[1]["semantic_rank"] == 2
+        assert context[0]["uri"].endswith("/2") and context[1]["uri"].endswith("/1")
         assert "definition" not in context[0]  # Title-only artifact does not invent metadata.
 
 

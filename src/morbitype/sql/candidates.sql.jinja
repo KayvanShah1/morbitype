@@ -1,6 +1,6 @@
 {% set metadata -%}
 WITH requested AS (SELECT unnest(?::VARCHAR[]) AS code)
-SELECT c.code, c.title, c.leaf, c.residual, c.depth,
+SELECT c.code, c.title, c.uri, c.leaf, c.residual, c.depth,
        (c.residual AND ends_with(c.code, 'Z')) AS unspecified,
        e.definition, e.long_definition, e.coding_note,
        (SELECT list(struct_pack(kind := t.kind, label := t.label) ORDER BY t.kind, t.label)
@@ -12,7 +12,7 @@ SELECT c.code, c.title, c.leaf, c.residual, c.depth,
         LEFT JOIN categories p ON p.uri = h.parent_uri
         LEFT JOIN who_entities pe ON pe.uri = h.parent_uri
         WHERE h.child_uri = c.uri) AS parents,
-       (SELECT list(struct_pack(code := ch.code, title := ch.title) ORDER BY ch.code)
+       (SELECT list(struct_pack(code := ch.code, title := ch.title, uri := ch.uri) ORDER BY ch.code)
         FROM hierarchy h JOIN categories ch ON ch.uri = h.child_uri
         WHERE h.parent_uri = c.uri) AS children
 FROM requested JOIN categories c USING (code)
