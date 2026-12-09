@@ -159,3 +159,11 @@
 - **Options** Rewrite the client or preserve the tested transport and extract context preparation only.
 - **Evidence** Source review showed provider connection, metadata lookup, compaction, validation and API accounting in one file; the development initialization path also lacked the recoverable transport-error boundary. Existing tests are retained and a regression case covers invalid development transport. Execution is pending locally.
 - **Revisit** Verify model calls, exact prompt payloads, budget accounting, wraparound and official scorer results before changing clinical prompt contents.
+
+## 2026-12-10 — Prepare portable source snapshot for Docker
+
+- **Commit reference** Containing commit, parent `ad4f349`.
+- **Decision** Export only original WHO JSON-LD and fetch timestamps to a compressed archive with release and supplied-taxonomy fingerprint; rebuild search indexes and embeddings in Docker. Keep credentials and local databases out of Git. Attribute WHO and preserve source identifiers.
+- **Options** Ship the local DuckDB file, fetch WHO during the grading build, or package a portable source archive.
+- **Evidence** WHO terms sections 1.2–1.3 permit incorporation subject to source attribution, preservation of identifiers and no unauthorized adaptation. The existing cached hierarchy has complete coverage according to earlier recorded checks. A round-trip and atomic-rejection test is added; archive export, size, clean-clone build and score still need local verification.
+- **Revisit** Inspect the actual archive and applicable terms before distributing it. If the bundle is too large or compliance is uncertain, keep the title-only build.

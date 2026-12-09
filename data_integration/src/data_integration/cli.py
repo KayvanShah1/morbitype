@@ -12,6 +12,7 @@ from pydantic_settings import SettingsError
 from data_integration.enrichment import enrich
 from data_integration.reporting import coverage
 from data_integration.settings import DataIntegrationSettings
+from data_integration.snapshot import export_snapshot, import_snapshot
 from data_integration.who import WHOClient, WHOError
 from morbitype.knowledge import build_fts, initialize
 from morbitype.utils.logger import get_logger
@@ -30,6 +31,10 @@ def main(argv: list[str] | None = None) -> int:
     index = commands.add_parser("index", help="Rebuild the FTS snapshot")
     index.add_argument("--install-fts", action="store_true", help="Install the matching extension before building")
     commands.add_parser("status", help="Report source fingerprint, coverage and failures")
+    export = commands.add_parser("export", help="Export complete cached WHO source metadata")
+    export.add_argument("archive", type=Path)
+    restore = commands.add_parser("import", help="Import cached WHO metadata offline")
+    restore.add_argument("archive", type=Path)
     args = parser.parse_args(argv)
 
     if args.db is not None and args.command != "init" and not args.db.is_file():
@@ -47,13 +52,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.db is None and args.command != "init" and not database_path.is_file():
         parser.error("Knowledge base is missing. Run data-integration init.")
 
+    if args.command in {"export", "import"} and (
+        args.archive.resolve() == database_path.resolve()
+        or (args.archive.exists() and database_path.exists() and args.archive.samefile(database_path))
+    ):
+        parser.error("Archive must be separate from the knowledge base.")
+
     logger = get_logger(__name__)
     operation = OperationLogContext(f"kb_{args.command}")
     failures = 0
     try:
         with duckdb.connect(
             str(database_path),
-            read_only=args.command == "status",
+            read_only=args.command in {"status", "export"},
             config={"autoinstall_known_extensions": False, "autoload_known_extensions": False},
         ) as connection:
             if args.command == "init":
@@ -64,6 +75,10 @@ def main(argv: list[str] | None = None) -> int:
                     failures = enrich(connection, client, codes=args.code, workers=args.workers)
             elif args.command == "index":
                 build_fts(connection, install=args.install_fts)
+            elif args.command == "export":
+                export_snapshot(connection, args.archive)
+            elif args.command == "import":
+                import_snapshot(connection, args.archive)
             result = coverage(connection)
     except (OSError, KeyError, TypeError, ValueError, duckdb.Error, WHOError) as error:
         logger.error("%s", error, extra=operation.completed_extra())

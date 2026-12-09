@@ -11,3 +11,5 @@ tests
 **/__pycache__
 data/*
 !data/mms-2026-01.json
+!data/who-mms-2026-01.jsonl.gz
+!data/WHO-NOTICE.md

@@ -10,8 +10,12 @@ COPY src ./src
 COPY data_integration ./data_integration
 RUN uv sync --locked --all-packages --no-dev --no-editable
 
-COPY data/mms-2026-01.json ./data/
-RUN .venv/bin/data-integration init && .venv/bin/data-integration index --install-fts
+COPY data/ ./data/
+RUN .venv/bin/data-integration init \
+    && if [ -f data/who-mms-2026-01.jsonl.gz ]; then \
+        .venv/bin/data-integration import data/who-mms-2026-01.jsonl.gz; \
+    fi \
+    && .venv/bin/data-integration index --install-fts
 RUN .venv/bin/python -m morbitype.embeddings --download --db /app/artifacts/icd11.duckdb
 
 FROM python:3.14-slim

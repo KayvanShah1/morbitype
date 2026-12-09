@@ -31,3 +31,18 @@ Successful WHO responses are treated as a snapshot for the pinned release. If WH
 `status` reports coverage, field availability, unresolved parents, failure counts and FTS freshness as JSON. Earlier failures remain visible after recovery. Rebuild the FTS snapshot after adding category metadata. If you built the initial schema version, run `init` and then `index` to upgrade it offline and preserve cached WHO responses. A read-only consumer needs the same DuckDB release and a preinstalled platform-matched FTS extension.
 
 The generated database includes original WHO JSON-LD responses, retrieval timestamps, normalized fields and source identifiers. It stays in the ignored `artifacts/` directory while distribution terms for the enriched snapshot are reviewed. ICD-11 content is from the World Health Organization under CC BY-ND 3.0 IGO. [WHO API documentation](https://icd.who.int/docs/icd-api/APIDoc-Version2/) · [WHO ICD-11 license](https://icd.who.int/docs/icd-api/license/)
+
+## Offline enriched build
+
+The cached full release can be exported without credentials or a new WHO download:
+
+```sh
+uv run --locked data-integration --db artifacts/icd11.duckdb export data/who-mms-2026-01.jsonl.gz
+uv run --locked data-integration --db artifacts/restored.duckdb init
+uv run --locked data-integration --db artifacts/restored.duckdb import data/who-mms-2026-01.jsonl.gz
+uv run --locked data-integration --db artifacts/restored.duckdb index --install-fts
+```
+
+The archive contains the original JSON-LD objects and fetch timestamps, not credentials, local logs or DuckDB indexes. It must cover every supplied code and the rooted MMS hierarchy. Import checks the taxonomy fingerprint and is atomic; use a new database. The optional archive is included in the Docker build context when present, and the Dockerfile restores it before building FTS and embeddings. Without the archive, Docker still builds the title-only baseline.
+
+See [WHO attribution and terms](../data/WHO-NOTICE.md). Verify the archive contents, license conditions, Git bundle size and actual restored score before committing the data or reporting an enriched submission score. This export/import path is awaiting local execution.
