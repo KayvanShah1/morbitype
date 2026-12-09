@@ -10,6 +10,8 @@ The user has selected a uv workspace with a separate data_integration package an
 
 ## Options considered
 
+See [DuckDB 2.0, FTS and VSS — detailed Q&A](duckdb.md) for the unified embedded database alternative, SQL examples, and SVG/Mermaid comparisons. It is a tentative alternative to FAISS/BM25S, not an implemented choice.
+
 | Topic | Options discussed | Current working hypothesis / condition |
 |---|---|---|
 | Packaging | Hatchling vs uv_build; flat vs src | Retain current uv_build/src/workspace. Python 3.14 only if dependency wheels work; otherwise align all workspace Python constraints and lock to supported 3.12/3.13. |

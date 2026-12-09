@@ -33,6 +33,8 @@ Proposed files: data_integration/pyproject.toml, README.md, src/data_integration
 
 ## P1 — Hybrid retrieval
 
+Alternative: [DuckDB + FTS + native cosine, optional VSS](duckdb.md). If retrieval is not already implemented, timebox a small comparison and select one backend using scorer, recall, latency and offline packaging evidence. Do not require a migration or VSS for submission.
+
 [Hybrid retrieval diagram](diagrams/hybrid-retrieval.svg) · [Hardware allocation diagram](diagrams/hardware-acceleration.svg)
 
 - [ ] Start multilingual E5 small, model revision pinned. Generate normalized corpus embeddings once; query uses identical model/pooling/prefix. Verify CPU; optional OpenVINO NPU/GPU locally, timebox debugging to 15 minutes. Use CPU if unavailable.

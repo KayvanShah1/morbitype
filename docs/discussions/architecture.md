@@ -101,6 +101,10 @@ Baseline: title-only BM25, then enriched BM25. Candidate hybrid: BM25S plus FAIS
 
 E5 requires query/passage prefixes. Use identical encoder revision, pooling, truncation and normalization for corpus and query. For ~18k categories, exact dense search is sufficient. Chroma is an alternative, not a requirement. Optional cross-encoder can improve local ordering only if measured benefit exceeds CPU cost. LLM receives original note plus compact candidate code/title and relevant details. It distinguishes current diagnosis, history, negation, uncertainty, specificity and unspecified codes; output is bounded and validated. A retrieved shortlist can miss the gold code: diagnose recall before prompt changes. If needed, try a bounded search refinement, not an unrestricted agent loop.
 
+### Alternative retrieval backend: DuckDB
+
+[DuckDB design discussion](duckdb.md) covers a unified taxonomy store, FTS/BM25, native exact vector retrieval, SQL RRF and optional VSS/HNSW. This is an alternative to the separate indexes above, not a replacement decision. Clinical ranking, validation and offline CPU constraints remain the same.
+
 ### Runtime sequence and failure handling
 
 ![Deterministic fallback workflow](diagrams/fallback-workflow.svg)
