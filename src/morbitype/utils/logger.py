@@ -75,6 +75,7 @@ def get_logger(name: str) -> logging.Logger:
     if settings.logging.file_enabled:
         log_filename = settings.logging.file_name or f"{settings.project_name}.log"
         log_path = Path(settings.log_dir) / log_filename
+        log_path.parent.mkdir(parents=True, exist_ok=True)
 
         file_handler = logging.handlers.RotatingFileHandler(
             filename=log_path,

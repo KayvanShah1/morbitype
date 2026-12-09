@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from data-integration!")
+"""Build tooling for the Morbitype knowledge base."""

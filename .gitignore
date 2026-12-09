@@ -153,6 +153,10 @@ activemq-data/
 .env
 .envrc
 .venv
+/artifacts/
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp/
 env/
 venv/
 ENV/

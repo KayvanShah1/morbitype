@@ -12,7 +12,7 @@ def find_project_root(markers: tuple[str, ...] = (".git", ".env")) -> Path:
         if any((parent / marker).exists() for marker in markers):
             return parent
 
-    return current.parent
+    return Path.cwd()
 
 
 PROJECT_ROOT = find_project_root()
@@ -49,8 +49,7 @@ class LoggingConfig(BaseProjectSettings):
     """
     Logging configuration.
 
-    Keep DEBUG useful locally, but avoid logging sensitive values.
-    Redaction happens inside logger.py.
+    Callers must keep secrets and clinical text out of log records.
     """
 
     level: str = Field(default="INFO")
@@ -65,8 +64,8 @@ class LoggingConfig(BaseProjectSettings):
 
 
 class WHOICDAPIConfig(BaseProjectSettings):
-    client_id: str = Field(default="vehicle_catalog", description="WHO ICD API client Id")
-    client_secret: SecretStr = Field(default="<API_TOKEN>", description="WHO ICD API client secret")
+    client_id: str | None = None
+    client_secret: SecretStr | None = None
 
 
 class CommonSettings(BaseProjectSettings):
@@ -78,20 +77,5 @@ class CommonSettings(BaseProjectSettings):
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
     who_icd_api: WHOICDAPIConfig = Field(default_factory=WHOICDAPIConfig)
 
-    def model_post_init(self, __context, /):
-        """Ensure shared workspace directories exist on startup."""
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        self.log_dir.mkdir(parents=True, exist_ok=True)
-
 
 settings = CommonSettings()
-
-if __name__ == "__main__":
-    from rich.pretty import pretty_repr
-
-    from morbitype.utils.logger import get_logger
-
-    logger = get_logger("CommonSettings")
-    logger.debug(f"Project Root Detected: {settings.project_root}")
-    logger.debug("--- Loaded Settings ---")
-    logger.debug(pretty_repr(settings.model_dump()))
