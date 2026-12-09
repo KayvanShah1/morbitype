@@ -46,9 +46,7 @@ class Predictor:
         self.lexical_weight = lexical_weight
         self.semantic_weight = semantic_weight
         self.ranker = ClinicalRanker(config, enabled=ranker != "off", development=development)
-        needs_dense = mode in {"semantic", "hybrid", "union"} or (
-            mode == "auto" and (self.local_mode != "lexical" or not self.ranker.disabled_reason)
-        )
+        needs_dense = mode != "lexical"
         self.encoder = load_encoder(connection, model_dir) if needs_dense else None
 
     def close(self):

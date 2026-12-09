@@ -151,3 +151,11 @@
 - **Options** Keep the existing repeated retrieval, or derive both rankings from the same candidate lists.
 - **Evidence** Source inspection found two calls to `retrieve_candidates` for each active automatic hosted prediction. The regression test now checks one retrieval per prediction and the same weighted fallback. Runtime verification is pending on the user's machine; no new score or latency is claimed.
 - **Revisit** Compare all 60 predictions and candidate lists with the previous baselines; inspect actual latency and fallback results.
+
+## 2026-12-10 — Separate clinical context from provider execution
+
+- **Commit reference** Containing commit, parent `f48b7bd`.
+- **Decision** Keep the one-call ranker and existing prompt serialization, and place metadata and context preparation in their own module. Retain authorized Groq round-robin key selection, shared budget, pacing and grading-provider restrictions. Handle development client initialization failures in the same way as grading-provider initialization failures.
+- **Options** Rewrite the client or preserve the tested transport and extract context preparation only.
+- **Evidence** Source review showed provider connection, metadata lookup, compaction, validation and API accounting in one file; the development initialization path also lacked the recoverable transport-error boundary. Existing tests are retained and a regression case covers invalid development transport. Execution is pending locally.
+- **Revisit** Verify model calls, exact prompt payloads, budget accounting, wraparound and official scorer results before changing clinical prompt contents.

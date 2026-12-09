@@ -1,8 +1,14 @@
 """Retrieve candidates once and choose an ordering for prediction."""
 
 from morbitype.retrieval.fusion import Candidate, fuse_candidates, fuse_rankings, union_candidates
-from morbitype.retrieval.search import fallback_candidate, lexical_search, load_encoder, open_index, prepare_queries
-from morbitype.retrieval.search import semantic_search
+from morbitype.retrieval.search import (
+    fallback_candidate,
+    lexical_search,
+    load_encoder,
+    open_index,
+    prepare_queries,
+    semantic_search,
+)
 
 __all__ = [
     "Candidate",
@@ -38,9 +44,7 @@ def select_candidates(
     if mode == "union" and (lexical or semantic):
         return union_candidates(lexical, semantic, lexical_weight=lexical_weight, semantic_weight=semantic_weight)
     if mode == "hybrid" and semantic:
-        return fuse_candidates(
-            lexical, semantic, limit, lexical_weight=lexical_weight, semantic_weight=semantic_weight
-        )
+        return fuse_candidates(lexical, semantic, limit, lexical_weight=lexical_weight, semantic_weight=semantic_weight)
     return lexical[:limit] or [fallback_candidate(connection)]
 
 
