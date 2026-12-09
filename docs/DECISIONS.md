@@ -47,3 +47,11 @@
 - **Options** Keep WHO and build paths in the shared settings and CLI, or put build configuration beside the WHO client while reusing the existing environment settings.
 - **Evidence** Tests verified nested WHO environment variables, masked secrets, directory creation, and explicit CLI paths with an unusable configured artifact directory.
 - **Revisit** Give the prediction CLI its own runtime artifact path when it is implemented.
+
+## 2026-12-09 22:45 IST — Package DuckDB queries as Jinja templates
+
+- **Commit reference** `5da8744` is the parent of the commit carrying this entry.
+- **Decision** Place the schema and FTS statements in the root package and the ingestion and reporting statements in the build package. Use Jinja to name statements and reuse SQL fragments. Keep record values bound through DuckDB.
+- **Options** Keep SQL inline, ship one file per statement, or group related statements into package-local Jinja files.
+- **Evidence** All 13 tests passed, including v1 migration, enrichment resume and FTS. Both wheels included their templates. An isolated wheel install ran `init`, `index` and `status` on the supplied 18,375-category taxonomy.
+- **Revisit** Keep new retrieval queries with their owning package when the prediction CLI is added.

@@ -7,7 +7,7 @@ authors = [
     { name = "Kayvan Shah", email = "59110083+KayvanShah1@users.noreply.github.com" },
 ]
 requires-python = ">=3.14"
-dependencies = ["duckdb==2.0.1", "pydantic>=2.10.0", "pydantic-settings>=2.0.0", "rich>=14.0.0"]
+dependencies = ["duckdb==2.0.1", "jinja2>=3.1,<4", "pydantic>=2.10.0", "pydantic-settings>=2.0.0", "rich>=14.0.0"]
 
 [dependency-groups]
 dev = ["ipykernel>=7.1.0", "pytest>=9.0.0", "ruff>=0.14.9"]

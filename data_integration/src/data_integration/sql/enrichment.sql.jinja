@@ -1,0 +1,15 @@
+{% macro _insert_rows(table) -%}
+INSERT INTO {{ table }} SELECT unnest(?, recursive := true);
+{%- endmacro %}
+
+{% set category_codes -%}
+SELECT uri, code FROM categories;
+{%- endset %}
+
+{% set stored_parents -%}
+SELECT uri, parent_uris FROM who_entities;
+{%- endset %}
+
+{% set insert_entities = _insert_rows('who_entities') %}
+{% set insert_terms = _insert_rows('who_terms') %}
+{% set insert_failures = _insert_rows('who_failures') %}

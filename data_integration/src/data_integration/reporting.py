@@ -3,42 +3,19 @@
 from duckdb import DuckDBPyConnection
 
 from morbitype.knowledge import MMS_RELEASE, validate_manifest
+from morbitype.sql_templates import load_queries
+
+_SQL = load_queries("data_integration", "reporting.sql.jinja")
 
 
 def coverage(connection: DuckDBPyConnection) -> dict:
     fingerprint = validate_manifest(connection)
-    categories, enriched, defined, long_defined, named, noted = connection.execute(
-        """
-        SELECT count(*), count(e.uri), count(definition), count(long_definition),
-               count(fully_specified_name), count(coding_note)
-        FROM categories LEFT JOIN who_entities e USING (uri)
-        """
-    ).fetchone()
-    hierarchy_links = connection.execute("SELECT count(*) FROM hierarchy").fetchone()[0]
-    missing_parents = connection.execute(
-        """
-        SELECT count(DISTINCT parent_uri)
-        FROM hierarchy
-        WHERE parent_uri NOT IN (SELECT uri FROM who_entities)
-          AND child_uri IN (SELECT uri FROM who_entities)
-        """
-    ).fetchone()[0]
-    terms = connection.execute(
-        """
-        SELECT kind, count(DISTINCT entity_uri)
-        FROM who_terms JOIN categories ON uri = entity_uri
-        GROUP BY kind ORDER BY kind
-        """
-    ).fetchall()
-    failures = connection.execute(
-        """
-        SELECT error_kind, http_status, count(*),
-               count(DISTINCT who_failures.uri) FILTER (WHERE e.uri IS NULL)
-        FROM who_failures LEFT JOIN who_entities e USING (uri)
-        GROUP BY error_kind, http_status ORDER BY error_kind, http_status
-        """
-    ).fetchall()
-    snapshot = connection.execute("SELECT enriched_categories FROM fts_snapshot").fetchone()
+    categories, enriched, defined, long_defined, named, noted = connection.execute(_SQL.category_coverage).fetchone()
+    hierarchy_links = connection.execute(_SQL.hierarchy_count).fetchone()[0]
+    missing_parents = connection.execute(_SQL.missing_parents).fetchone()[0]
+    terms = connection.execute(_SQL.term_coverage).fetchall()
+    failures = connection.execute(_SQL.failure_history).fetchall()
+    snapshot = connection.execute(_SQL.fts_coverage).fetchone()
     return {
         "release": MMS_RELEASE,
         "taxonomy_sha256": fingerprint,

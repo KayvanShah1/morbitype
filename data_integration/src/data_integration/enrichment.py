@@ -10,8 +10,10 @@ from duckdb import DuckDBPyConnection
 
 from data_integration.who import WHOClient, WHOError
 from morbitype.knowledge import LANGUAGE, MMS_RELEASE, MMS_ROOT, mms_uri, validate_manifest
+from morbitype.sql_templates import load_queries
 from morbitype.utils.logger import get_logger
 
+_SQL = load_queries("data_integration", "enrichment.sql.jinja")
 _TERM_KINDS = ("synonym", "indexTerm", "inclusion", "exclusion", "foundationChildElsewhere")
 _BATCH_SIZE = 64
 
@@ -105,13 +107,13 @@ def enrich(
     """Fill missing WHO metadata and ancestors. Return the number of failed targets."""
     validate_manifest(connection)
     logger = get_logger(__name__)
-    known_codes = dict(connection.execute("SELECT uri, code FROM categories").fetchall())
+    known_codes = dict(connection.execute(_SQL.category_codes).fetchall())
     requested = set(codes or known_codes.values())
     unknown = requested.difference(known_codes.values())
     if unknown:
         raise ValueError(f"Codes outside supplied taxonomy: {', '.join(sorted(unknown))}")
 
-    parents_by_uri = dict(connection.execute("SELECT uri, parent_uris FROM who_entities").fetchall())
+    parents_by_uri = dict(connection.execute(_SQL.stored_parents).fetchall())
     pending = {uri for uri, code in known_codes.items() if code in requested}
     visited = set()
     failures = fetched = 0
@@ -133,9 +135,7 @@ def enrich(
                 try:
                     client.authenticate()
                 except WHOError as error:
-                    connection.execute(
-                        "INSERT INTO who_failures SELECT unnest(?, recursive := true)", [[_failure(missing[0], error)]]
-                    )
+                    connection.execute(_SQL.insert_failures, [[_failure(missing[0], error)]])
                     raise
             for batch in batched(missing, _BATCH_SIZE):
                 entities, terms, errors = [], [], []
@@ -158,13 +158,13 @@ def enrich(
 
                 connection.begin()
                 try:
-                    for table, records in (
-                        ("who_entities", entities),
-                        ("who_terms", terms),
-                        ("who_failures", errors),
+                    for statement, records in (
+                        (_SQL.insert_entities, entities),
+                        (_SQL.insert_terms, terms),
+                        (_SQL.insert_failures, errors),
                     ):
                         if records:
-                            connection.execute(f"INSERT INTO {table} SELECT unnest(?, recursive := true)", [records])
+                            connection.execute(statement, [records])
                     connection.commit()
                 except BaseException:
                     connection.rollback()

@@ -30,6 +30,8 @@ flowchart LR
 | Lexical corpus | `search_content` supplies one document per valid code from the supplied title, WHO fully specified name, positive terms and short definition where available. `search_documents` and the FTS index are an explicit snapshot. |
 | Prediction and grading | The prediction CLI and Docker service remain pending. The official datasets and scorer continue to define the grading contract. |
 
+Application SQL lives in package-local Jinja templates. Python loads named statements and binds record values through DuckDB. The enrichment template uses Jinja for its fixed table names. [Schema and FTS](../../src/morbitype/sql/knowledge.sql.jinja) · [Enrichment](../../data_integration/src/data_integration/sql/enrichment.sql.jinja) · [Coverage](../../data_integration/src/data_integration/sql/reporting.sql.jinja)
+
 The live run fetched all 18,375 supplied categories and 815 additional hierarchy entities in just over four minutes after the sample. All 19,190 entities were reachable from the release root through 19,189 parent edges. There were zero failed targets and zero unresolved parents. The supplied fields matched the original JSON row for row, including the title of one code whose WHO title differed. The data integration guide covers reproduction. [Build commands](../../data_integration/README.md)
 
 ## Selected retrieval direction
