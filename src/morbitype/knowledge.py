@@ -11,7 +11,7 @@ MMS_RELEASE = "2026-01"
 LANGUAGE = "en"
 API_VERSION = "v2"
 MMS_ROOT = f"https://id.who.int/icd/release/11/{MMS_RELEASE}/mms"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _MMS_URI = re.compile(
     rf"https?://id\.who\.int/icd/release/11/(?:(?P<release>{MMS_RELEASE})/)?mms"
     r"(?P<suffix>/[0-9]+(?:/(?:other|unspecified))?)?"
@@ -26,7 +26,9 @@ def mms_uri(uri: str, *, supplied: bool = False) -> str:
     return MMS_ROOT + (match["suffix"] or "")
 
 
-_SCHEMA = """
+_HIERARCHY_QUERY = "SELECT unnest(parent_uris) AS parent_uri, uri AS child_uri FROM who_entities"
+
+_SCHEMA = f"""
 CREATE TABLE kb_manifest (
     schema_version INTEGER PRIMARY KEY,
     release VARCHAR NOT NULL,
@@ -75,10 +77,7 @@ CREATE TABLE who_failures (
     error_kind VARCHAR NOT NULL,
     http_status INTEGER
 );
-CREATE VIEW hierarchy AS
-    SELECT unnest(parent_uris) AS parent_uri, uri AS child_uri FROM who_entities
-    UNION
-    SELECT uri AS parent_uri, unnest(child_uris) AS child_uri FROM who_entities;
+CREATE VIEW hierarchy AS {_HIERARCHY_QUERY};
 CREATE VIEW search_content AS
     WITH positive_terms AS (
         SELECT entity_uri, string_agg(DISTINCT label, chr(10) ORDER BY label) AS terms
@@ -100,31 +99,71 @@ CREATE TABLE fts_snapshot (
 """
 
 
-def validate_manifest(connection: DuckDBPyConnection) -> str:
-    """Return the source fingerprint after validating this artifact's schema and release."""
+def _read_manifest(connection: DuckDBPyConnection) -> tuple[int, str] | None:
     exists = connection.execute(
         "SELECT 1 FROM information_schema.tables WHERE table_schema = 'main' AND table_name = 'kb_manifest'"
     ).fetchone()
     if not exists:
-        raise ValueError("Knowledge base is uninitialized. Run data-integration init.")
+        return None
     manifest = connection.execute(
         "SELECT schema_version, release, language, api_version, taxonomy_sha256 FROM kb_manifest"
     ).fetchall()
-    if len(manifest) != 1 or manifest[0][:4] != (SCHEMA_VERSION, MMS_RELEASE, LANGUAGE, API_VERSION):
+    if len(manifest) != 1 or manifest[0][1:4] != (MMS_RELEASE, LANGUAGE, API_VERSION):
         raise ValueError("Incompatible knowledge base manifest. Build a new database.")
-    return manifest[0][4]
+    return manifest[0][0], manifest[0][4]
+
+
+def validate_manifest(connection: DuckDBPyConnection) -> str:
+    """Return the source fingerprint after validating this artifact's schema and release."""
+    manifest = _read_manifest(connection)
+    if manifest is None:
+        raise ValueError("Knowledge base is uninitialized. Run data-integration init.")
+    version, fingerprint = manifest
+    if version != SCHEMA_VERSION:
+        raise ValueError("Incompatible knowledge base schema. Run data-integration init.")
+    return fingerprint
+
+
+def _upgrade_v1(connection: DuckDBPyConnection) -> None:
+    connection.begin()
+    try:
+        connection.execute(f"CREATE OR REPLACE VIEW hierarchy AS {_HIERARCHY_QUERY}")
+        has_cycle = connection.execute(
+            """
+            WITH RECURSIVE reachable(uri) AS (
+                SELECT uri FROM who_entities
+                WHERE len(parent_uris) = 0 OR parent_uris[1] NOT IN (SELECT uri FROM who_entities)
+                UNION
+                SELECT child_uri FROM hierarchy JOIN reachable ON parent_uri = uri
+            )
+            SELECT count(*) <> (SELECT count(*) FROM who_entities) FROM reachable
+            """
+        ).fetchone()[0]
+        if has_cycle:
+            raise ValueError("Stored hierarchy has a cycle. Build a new database.")
+        connection.execute("DROP SCHEMA IF EXISTS fts_main_search_documents CASCADE")
+        connection.execute("DROP TABLE IF EXISTS search_documents")
+        connection.execute("DELETE FROM fts_snapshot")
+        connection.execute("UPDATE kb_manifest SET schema_version = ?", [SCHEMA_VERSION])
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
 
 
 def initialize(connection: DuckDBPyConnection, taxonomy: Path) -> None:
     """Import the supplied taxonomy atomically or verify an existing import."""
     raw = taxonomy.read_bytes()
     fingerprint = hashlib.sha256(raw).hexdigest()
-    exists = connection.execute(
-        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'main' AND table_name = 'kb_manifest'"
-    ).fetchone()
-    if exists:
-        if validate_manifest(connection) != fingerprint:
+    manifest = _read_manifest(connection)
+    if manifest is not None:
+        version, stored_fingerprint = manifest
+        if stored_fingerprint != fingerprint:
             raise ValueError("Taxonomy fingerprint changed. Build a new database.")
+        if version == 1:
+            _upgrade_v1(connection)
+        elif version != SCHEMA_VERSION:
+            raise ValueError("Incompatible knowledge base schema. Build a new database.")
         return
 
     supplied = json.loads(raw)
@@ -163,9 +202,10 @@ def build_fts(connection: DuckDBPyConnection, *, install: bool = False) -> None:
     try:
         connection.execute("CREATE OR REPLACE TABLE search_documents AS SELECT * FROM search_content")
         connection.execute(
-            """
+            r"""
             PRAGMA create_fts_index('search_documents', 'code', 'search_text',
-                                    stemmer = 'porter', stopwords = 'english', overwrite = 1)
+                                    stemmer = 'porter', stopwords = 'english',
+                                    ignore = '[^\p{L}\p{N}]+', overwrite = 1)
             """
         )
         connection.execute("DELETE FROM fts_snapshot")

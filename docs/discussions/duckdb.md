@@ -1,8 +1,30 @@
-# DuckDB 2.0 — retrieval and knowledge-base alternatives
+# DuckDB 2.0 — knowledge base and retrieval design
 
-**Status:** discussion and design direction, 2026-12-09. DuckDB 2.0 selected by the user as the persistent knowledge base; native exact retrieval is the proposed default, FAISS optional, VSS deferred. Implementation and benchmarks are pending. [Assessment brief](../BRIEF.md) remains authoritative. See [architecture](architecture.md), [discussions](discussions.md) and [plan](plan.md).
+Morbitype uses DuckDB 2.0.1 as its persistent knowledge base. Taxonomy ingestion, WHO enrichment and FTS snapshots are implemented. Native exact cosine is the selected dense retrieval approach. FAISS is optional pending measurement, and VSS is deferred. The Q&A below preserves the original architecture discussion. [Current architecture](architecture.md) · [Implementation plan](plan.md) · [Assessment brief](../BRIEF.md)
 
-This document preserves the questions raised during design discussions and the engineering reasoning behind the answers. DuckDB 2.0 LTS was released on October 21, 2026; the official release page also lists 2.0.1. Pin and test the actual Python client and matching extension binaries rather than assuming the engine and client have identical version numbers.
+## Implemented schema and FTS
+
+`categories.code` is the prediction allowlist and stable join key for the planned embedding table. The release-qualified `categories.uri` joins to `who_entities.uri`. `hierarchy` uses WHO's parent declarations, including uncoded blocks, and WHO's child declarations remain available in the entity records. `who_terms` separates positive labels from exclusions and cross-references. `kb_manifest` pins schema, release, language, API version and supplied input fingerprint.
+
+Build the index from `search_content` and query the materialized `search_documents` table. The build uses Porter stemming, English stopwords and a Unicode alphanumeric token pattern. On the supplied title-only corpus, preserving digits made exact-title queries for type 1 and type 2 diabetes rank their matching codes above the other code. Index creation and read-only queries were verified with the installed Windows FTS extension. Linux image packaging remains pending. [Build commands](../../data_integration/README.md)
+
+```sql
+WITH scored AS MATERIALIZED (
+    SELECT code, title, fts_main_search_documents.match_bm25(code, ?) AS score
+    FROM search_documents
+)
+SELECT code, title, score
+FROM scored
+WHERE score IS NOT NULL
+ORDER BY score DESC, code
+LIMIT 50;
+```
+
+## Embedding schema for the next phase
+
+Keep one row per `categories.code` in a separate table with a fixed-size `FLOAT[d]` vector. The first model trial will determine `d`. Store model ID, immutable revision, dimension, pooling, normalization and corpus fingerprint together with the vector table, and reject dimension or fingerprint mismatches before querying. If FAISS is justified by a benchmark, assign stable IDs from sorted codes and build the in-memory index from DuckDB. The initial artifact has no vector rows or encoder dependency.
+
+## Historical Q&A
 
 ## Q1. Is DuckDB 2.0 useful here?
 
@@ -73,7 +95,7 @@ flowchart LR
 ```
 
 
-### How would the schema look?
+### What was the original schema proposal?
 
 Initial design: one category per valid supplied MMS code, with a separate table for relationships and a model/corpus manifest. Keep raw WHO input and normalized export if permitted for reproducibility; a DuckDB artifact replaces the need for separate serving indexes and code-row mappings, not the source of truth.
 
@@ -335,7 +357,7 @@ If retrieval work has not already progressed, timebox a small DuckDB spike: load
 
 Packaging: use a pinned DuckDB client/engine version, preinstall FTS (and VSS only if needed) for the Linux image architecture and service user's extension directory, verify local LOAD without network, disable implicit extension installation/autoload where appropriate after explicit loading, and keep database/model artifacts available from a clean clone. Keep a local fallback even when an extension fails to load, such as simple title search and native dense retrieval if available. The runtime constraints remain 8 CPUs, 16 GB, 300 notes / 60 minutes, $1 total API spend and only allowed OpenAI/Anthropic APIs via HTTPS_PROXY. Do not introduce a database service.
 
-**Decision status (updated):** DuckDB 2.0 is selected as the persistent knowledge base. FTS + native exact retrieval is the initial direction; FAISS is a candidate accelerator and VSS is deferred. See Q5. Record a real choice in DECISIONS.md only after implementation evidence. No SQL was executed, no compatibility or performance was benchmarked, and no existing dependency or architecture was replaced by this document.
+The selection is recorded in [DECISIONS.md](../DECISIONS.md). Implementation evidence for the schema and FTS is recorded at the top of this document. Prediction and dense retrieval benchmarks remain pending.
 
 ## Q5. Would FAISS on top of DuckDB be better?
 
@@ -438,10 +460,9 @@ faiss.normalize_L2(vectors)
 index = faiss.IndexIDMap(faiss.IndexFlatIP(vectors.shape[1]))
 index.add_with_ids(vectors, ids)
 
+
 def dense_search(query_embedding, top_k=50):
-    query = np.ascontiguousarray(
-        np.asarray(query_embedding, dtype=np.float32).reshape(1, -1)
-    )
+    query = np.ascontiguousarray(np.asarray(query_embedding, dtype=np.float32).reshape(1, -1))
     if query.shape[1] != vectors.shape[1] or not np.isfinite(query).all():
         raise ValueError("Invalid query embedding")
     if np.linalg.norm(query) == 0:
@@ -537,4 +558,4 @@ Timebox a small comparison, not a full ablation study. Use the same frozen corpu
 - [DuckDB text analytics example](https://duckdb.org/2025/06/13/text-analytics).
 - [FAISS indexes](https://github.com/facebookresearch/faiss/wiki/Faiss-indexes) and [metric types and distances](https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances).
 
-Public search results confirmed release, FTS/BM25, native cosine and experimental VSS support; direct 2.0 extension page retrieval was unavailable in the documentation session. Verify full pinned-version syntax and settings before implementation.
+The Windows DuckDB 2.0.1 build verified FTS installation, offline FTS loading and native cosine on fixed-size arrays. The Linux extension and end-to-end inference remain pending.

@@ -29,6 +29,9 @@ quote-style = "double"
 # Keep pycodestyle aligned with the formatter's line length.
 max-line-length = 120
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [tool.uv.workspace]
 members = [
     "data_integration",

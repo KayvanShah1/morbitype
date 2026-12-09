@@ -2,6 +2,7 @@ import logging
 import logging.handlers
 from pathlib import Path
 
+from rich.console import Console
 from rich.logging import RichHandler
 
 from morbitype.settings import settings
@@ -67,7 +68,7 @@ def get_logger(name: str) -> logging.Logger:
     logger.propagate = False
 
     if settings.logging.console_enabled:
-        console_handler = RichHandler(rich_tracebacks=True)
+        console_handler = RichHandler(console=Console(stderr=True), rich_tracebacks=True)
         console_handler.setLevel(log_level)
         console_handler.setFormatter(ContextAwareFormatter("%(name)s - %(message)s"))
         logger.addHandler(console_handler)

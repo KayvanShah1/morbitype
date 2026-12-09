@@ -15,3 +15,27 @@
 - **Options** Code lookup plus failure-specific heuristics, Foundation endpoint requests, or pinned MMS URI requests with the existing OAuth credentials.
 - **Evidence** Live responses showed localized JSON-LD labels, ancestor blocks with empty codes, residual entity suffixes and optional cross-references. Seven requested entities plus ancestors produced 22 fetched entities, including nine supplied categories. The sample resolved all fetched parent links and verified one coded residual edge, an uncoded block edge and exclusion handling.
 - **Revisit** Recheck the treatment of synonyms and definitions after lexical evaluation and confirm distribution terms before packaging the local enriched artifact.
+
+## 2026-12-09 22:04 IST — Use authoritative parent edges and preserve numeric search terms
+
+- **Commit reference** `e5d1e2d` is the prior implementation milestone and parent of the commit carrying this entry.
+- **Decision** Derive hierarchy from each entity's parent field, retain the raw child declarations and reject cycles across fetched and cached entities. Stop queued WHO requests after fatal authentication or rate-limit errors. Preserve Unicode letters and numbers in the FTS token pattern.
+- **Options** Merge both WHO link directions into the same serving view or use one authoritative direction. Use the default FTS analyzer or supply an alphanumeric pattern.
+- **Evidence** Fresh-context review reproduced cyclic links, repeated requests and an unrecorded initial token failure. It also found that default FTS gave identical scores to `5A10` and `5A11` for exact type 1 and type 2 diabetes queries. With the revised analyzer, each matching code outranked the other. The full live run enriched 18,375 categories with zero failures. All 19,190 entities were reachable from the release root along 19,189 edges, and the inverse WHO child lists confirmed every edge. The enriched artifact resumed without network access.
+- **Revisit** Compare the two snapshots on the official dev split. The enriched smoke query for type 2 diabetes mellitus still gave `5A13` a higher score than the exact-title code `5A11`, which motivates measuring the effect of added search fields.
+
+## 2026-12-09 22:04 IST — Retain Python 3.14 for the data phase
+
+- **Commit reference** Same verification commit, parent `e5d1e2d`.
+- **Decision** Retain the current Python 3.14 requirement and keep ML dependencies out of the knowledge-base build.
+- **Options** Downgrade the workspace preemptively, install the full ML stack now, or verify binary-only resolution and defer model execution.
+- **Evidence** `uv pip compile` with binary-only resolution succeeded for CPython 3.14 on Windows x86-64 and Linux x86-64 with glibc 2.28. Candidate packages included DuckDB 2.0.1, PyTorch 2.12.0+cpu, sentence-transformers 6.3.0, SentencePiece 0.2.3, OpenVINO 2026.5.1 and FAISS CPU 1.16.1. The actual ingestion workspace installed and ran on CPython 3.14.6.
+- **Revisit** Build the Linux CPU environment and perform a pinned E5 model import and encoding smoke test when embeddings are scheduled.
+
+## 2026-12-09 22:08 IST — Upgrade existing artifacts without refetching WHO
+
+- **Commit reference** Same verification commit, parent `e5d1e2d`.
+- **Decision** Upgrade a matching v1 artifact in place, validate its stored hierarchy and discard its superseded FTS index. Preserve each successful WHO response as part of the release snapshot.
+- **Options** Refetch into a fresh database, keep old snapshots usable as-is, or migrate compatible snapshots transactionally.
+- **Evidence** Follow-up review reproduced an old artifact reporting obsolete FTS as current. The v1-to-v2 migration preserved all 18,375 enriched categories and rebuilt FTS offline. A cyclic test artifact caused the migration to roll back. A concurrent retry regression also verified that the failure ledger identifies the request that triggered rate limiting.
+- **Revisit** Add targeted metadata refresh only if an upstream correction requires it.

@@ -6,7 +6,7 @@ Date: 2026-12-09. This is a synthesis of project discussion, not a record of mea
 
 Morbitype is an ICD-11 coding assistant, named as a standalone project rather than a take-home. The user wants to finish today, with minimal implementation first and selective improvements. The focus is the score; preserve real commit history and submission requirements. A requested extension to Dec 11 was not confirmed in the email previously reviewed; verify deadline separately rather than treating it as granted.
 
-The user has selected a uv workspace with a separate data_integration package and src layout, has WHO API credentials and reports a client, wants FAISS or Chroma for retrieval, and has Intel NPU hardware. No pushed WHO client, model, index or scoring implementation was observed at the snapshot.
+The original discussion identified a uv workspace with a separate data_integration package, existing WHO API credentials, and Intel NPU hardware. Current implementation and coverage are recorded in the [architecture](architecture.md). The table below preserves the options discussed before the implementation.
 
 ## Options considered
 
@@ -15,7 +15,7 @@ See [DuckDB 2.0, FTS and VSS — detailed Q&A](duckdb.md) for the unified embedd
 | Topic | Options discussed | Current working hypothesis / condition |
 |---|---|---|
 | Packaging | Hatchling vs uv_build; flat vs src | Retain current uv_build/src/workspace. Python 3.14 only if dependency wheels work; otherwise align all workspace Python constraints and lock to supported 3.12/3.13. |
-| Data source | Titles only, WHO hosted API, WHO local Docker, external datasets | Baseline titles immediately; use existing WHO credentials/client for version 2026-01 enrichment. Local WHO container alternative if hosted ingestion fails. Licensing and completeness are open. |
+| Data source | Titles only, WHO hosted API, WHO local Docker, external datasets | The hosted WHO client enriched the full supplied taxonomy locally. The title-only path supports offline builds. Distribution of the enriched artifact remains to be decided. |
 | Retrieval | DuckDB FTS/native exact; optional FAISS or VSS; BM25S, Chroma, NumPy | User selected DuckDB 2.0. Start FTS + native exact cosine + RRF. FAISS IndexFlatIP can be built from stored vectors at startup if measured benefit; defer VSS. Historical BM25S and Chroma alternatives retained in the Q&A. |
 | Embeddings | multilingual E5 small/base, BGE-M3, SapBERT, MedCPT, Qwen3 | E5 small is proposed CPU-friendly multilingual baseline. Biomedical models may improve terminology but are often English-centric or trained for other tasks; compare only if recall fails. BGE-M3 sparse/dense or Qwen3 optional, heavier. |
 | Reranking | RRF, dedicated cross-encoder, LLM | RRF is fusion, not semantic reranking. Single structured LLM ranking proposed after retrieval; BGE reranker v2 M3, MiniLM or MedCPT only if improvement is measurable. Cross-encoder relevance is not equivalent to correct primary diagnosis. |

@@ -1,35 +1,35 @@
 # Incremental implementation plan
 
-Status: tentative, 2026-12-09. Follow [brief](../BRIEF.md), [architecture](architecture.md), [discussion record](discussions.md) and root [AGENTS.md](../../AGENTS.md). This plan is a working checklist, not a claim of completion. Prioritize a valid submission over enhancements. Reassess deadline and local unpushed work first.
+Updated 2026-12-09. Follow the [brief](../BRIEF.md), [architecture](architecture.md), [discussion record](discussions.md) and [AGENTS.md](../../AGENTS.md). Data integration is complete locally. The next milestone is a runnable title-only prediction baseline.
 
 ```mermaid
 flowchart LR
-  A["P0: CLI and title BM25"] --> B["P0: Docker smoke"]
+  W["Complete: DuckDB taxonomy, WHO enrichment and FTS build"] --> A["P0: CLI and title BM25"]
+  A --> B["P0: Docker smoke"]
   A --> C["P1: Hybrid retrieval"]
-  W["WHO sample then enrichment"] --> C
   C --> D["P1: Optional LLM ranking"]
   D --> E["P0: Evaluation and cap checks"]
   B --> E
   E --> F["P0: Fresh clone and bundle"]
 ```
 
+## Completed — Data integration and knowledge base
+
+- [x] Inspect the workspace, supplied MMS, settings, scorer and official WHO API. Verify the live JSON-LD for an ordinary category, a residual code, uncoded blocks and the release root.
+- [x] Import the 18,375 supplied codes into a pinned DuckDB 2.0.1 artifact, preserving all original fields, the source URI and the source SHA-256.
+- [x] Build a versioned WHO client and resumable enrichment command. Validate a sample, then enrich all 18,375 categories and their 815 additional ancestors. Verify exact taxonomy parity, the rooted hierarchy, and the cached resume path.
+- [x] Store raw and normalized provenance locally, record failure history, and build title-only and enriched FTS snapshots. Verify offline FTS reads with the already installed Windows extension, including numeric terms.
+- [x] Install the locked workspace on CPython 3.14.6 and verify binary-only dependency resolution for the candidate ML stack on Windows and Linux x86-64. Model import, inference and NPU execution remain untested.
+- [ ] Choose how the enriched artifact can be packaged under the WHO license. Until then the local artifact stays ignored, and the title-only corpus can be built from the supplied data.
+
 ## P0 — Runnable baseline and deployment contract
 
-- [ ] Inspect actual working tree; preserve existing source and decisions. Fix CLI entry point and portable settings paths; remove placeholder credentials. Check Python dependency compatibility and adjust workspace consistently only if needed.
-- [ ] Load authoritative supplied MMS codes and note input; implement title-only BM25 retrieval, deterministic ranking and validation. Add optional diagnosis section extraction if simple. Output each ID once, max three unique valid codes, flush immediately. If a query has no matches, retain a deterministic valid ranked fallback rather than crash.
-- [ ] Run scorer and record top-1/top-3, coverage, invalid and per-note results. Measure retrieval recall@10/20/50. Do not consume gold fields in inference.
+- [ ] Replace the placeholder prediction entry point with a CLI that opens the title-only DuckDB artifact and reads note JSONL.
+- [ ] Query the existing FTS snapshot, rank and validate codes deterministically, and flush each output line. Add a deterministic fallback for queries with no match. Optionally extract a diagnosis section if the measured baseline warrants it.
+- [ ] Run the official scorer and record top-1, top-3, coverage, invalid codes and per-note results. Compare enriched FTS with title-only FTS and measure recall@10/20/50. Do not consume gold fields in inference.
 - [ ] Add early minimal Dockerfile/compose.yaml with service coder, CLI entry point, input/output mounts documented, CPU defaults and proxy/key environment forwarding. Verify exact brief command on representative notes, including no key. Keep this valid even if later work stops.
 
 Proposed files: root pyproject.toml, uv.lock, .python-version only if necessary; src/morbitype/settings.py, cli.py, taxonomy.py, retrieval.py, pipeline.py; tests/test_pipeline.py; Dockerfile, compose.yaml, .dockerignore, .env.example. Names may change to fit existing code.
-
-## P1 — Knowledge enrichment (parallel to P0, timeboxed)
-
-- [ ] Inspect user-reported existing WHO client and official API responses; test a small sample before full download. Pin MMS 2026-01, use supplied URI/code list. Keep secrets local.
-- [ ] Implement reusable auth/token refresh, pooled HTTP, bounded concurrency and retries; resumable cache where licence permits; preserve source and normalization provenance. Capture synonyms, index terms, definitions, inclusions, exclusions and hierarchy where available.
-- [ ] Join without changing allowlist; fall back to supplied title for missing records. Report field coverage and errors. Check WHO licensing before packaging.
-- [ ] Re-score enriched BM25 against baseline. If ingestion cannot finish, continue with titles/partial enrichment; record limitation.
-
-Proposed files: data_integration/pyproject.toml, README.md, src/data_integration/{client,schemas,enrichment,cli}.py; licensed normalized data/processed/icd11.jsonl and optional local raw cache; tests/test_enrichment.py. Avoid unnecessary runtime dependency on WHO client.
 
 ## P1 — Hybrid retrieval
 
@@ -38,7 +38,7 @@ Selected persistent store: [DuckDB 2.0](duckdb.md). Start with FTS + native exac
 [Hybrid retrieval diagram](diagrams/hybrid-retrieval.svg) · [Hardware allocation diagram](diagrams/hardware-acceleration.svg)
 
 - [ ] Start multilingual E5 small, model revision pinned. Generate normalized corpus embeddings once; query uses identical model/pooling/prefix. Verify CPU; optional OpenVINO NPU/GPU locally, timebox debugging to 15 minutes. Use CPU if unavailable.
-- [ ] Persist DuckDB taxonomy, relationships, FTS index, embeddings and manifest; package matching FTS extension and encoder weights during build. Load once, validate model/corpus consistency. If FAISS is tested, build IndexIDMap + IndexFlatIP from stable DuckDB vector IDs at startup, with native fallback and no separate persistent index. Measure startup, warm latency, peak memory and exact top-k agreement before enabling it.
+- [ ] Add the embeddings table and model/corpus manifest to the existing DuckDB artifact. Package the matching FTS extension and encoder weights during build. If FAISS is tested, build IndexIDMap + IndexFlatIP from stable DuckDB vector IDs at startup. Measure startup, warm latency, peak memory and exact top-k agreement before enabling it.
 - [ ] Fuse unique code rankings via RRF, compare full-note and diagnosis-focused queries. Use starting top 30–50 each, 20–30 fused. Evaluate recall@k, exact-match score, latency and memory. Stop adding models if gains are not justified.
 
 Proposed files: src/morbitype/embeddings.py, retrieval.py, taxonomy.py; data_integration indexing command or scripts/build_index.py; artifacts manifest, indexes, model weights or Docker build download; tests/test_retrieval.py. Use one shared encoder implementation.

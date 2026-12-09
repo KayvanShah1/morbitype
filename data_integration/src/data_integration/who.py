@@ -19,10 +19,11 @@ _MAX_DELAY = 30
 class WHOError(Exception):
     """Report operation and status without storing credentials or response bodies."""
 
-    def __init__(self, kind: str, status: int | None = None, *, stop: bool = False):
+    def __init__(self, kind: str, status: int | None = None, *, stop: bool = False, uri: str | None = None):
         self.kind = kind
         self.status = status
         self.stop = stop
+        self.uri = uri
         super().__init__(f"WHO {kind}" + (f" (HTTP {status})" if status is not None else ""))
 
 
@@ -41,9 +42,11 @@ class WHOClient:
         self._token_lock = Lock()
         self._rate_lock = Lock()
         self._retry_at = 0.0
+        self._stopped: tuple[str, int | None, str | None] | None = None
 
     def authenticate(self, *, rejected_token: str | None = None) -> str:
         with self._token_lock:
+            self._check_stopped()
             if monotonic() < self._token_expiry and self._token != rejected_token:
                 return self._token
             try:
@@ -53,9 +56,9 @@ class WHOClient:
                     data={"grant_type": "client_credentials", "scope": "icdapi_access"},
                 )
             except httpx.RequestError:
-                raise WHOError("token_transport", stop=True) from None
+                raise self._stop("token_transport") from None
             if response.status_code != 200:
-                raise WHOError("token_http", response.status_code, stop=True)
+                raise self._stop("token_http", response.status_code)
             try:
                 data = response.json()
                 token = data["access_token"]
@@ -63,7 +66,7 @@ class WHOClient:
                 if not isinstance(token, str) or not token or expires_in <= 0:
                     raise ValueError
             except ValueError, TypeError, KeyError, OverflowError:
-                raise WHOError("token_payload", stop=True) from None
+                raise self._stop("token_payload") from None
             self._token = token
             self._token_expiry = monotonic() + max(1, expires_in - 30)
             return self._token
@@ -73,7 +76,6 @@ class WHOClient:
         token = self.authenticate()
         refreshed = False
         for attempt in range(3):
-            self._wait_for_rate_limit()
             try:
                 response = self._get(endpoint, token)
                 if response.status_code == 401 and not refreshed:
@@ -98,27 +100,42 @@ class WHOClient:
 
             if status == 429:
                 delay = _retry_after(response.headers.get("Retry-After"), fallback=2**attempt)
+                if attempt == 2 or delay > _MAX_DELAY:
+                    raise self._stop("rate_limited", status, uri=endpoint)
                 with self._rate_lock:
                     self._retry_at = max(self._retry_at, monotonic() + delay)
-                if attempt == 2 or delay > _MAX_DELAY:
-                    raise WHOError("rate_limited", status, stop=True)
+            elif status in (401, 403):
+                raise self._stop("entity_http", status, uri=endpoint)
             elif attempt < 2 and (status == 408 or status >= 500):
                 sleep(2**attempt)
             else:
-                raise WHOError("entity_http", status, stop=status in (401, 403))
+                raise WHOError("entity_http", status)
         raise AssertionError("WHO request retry loop exhausted")
 
     def _get(self, endpoint: str, token: str) -> httpx.Response:
+        self._wait_for_rate_limit()
         return self._http.get(endpoint, headers={**_ENTITY_HEADERS, "Authorization": f"Bearer {token}"})
+
+    def _stop(self, kind: str, status: int | None = None, *, uri: str | None = None) -> WHOError:
+        with self._rate_lock:
+            if self._stopped is None:
+                self._stopped = (kind, status, uri)
+            first_kind, first_status, first_uri = self._stopped
+            return WHOError(first_kind, first_status, stop=True, uri=first_uri)
+
+    def _check_stopped(self) -> None:
+        with self._rate_lock:
+            if self._stopped is not None:
+                kind, status, uri = self._stopped
+                raise WHOError(kind, status, stop=True, uri=uri)
 
     def _wait_for_rate_limit(self) -> None:
         while True:
+            self._check_stopped()
             with self._rate_lock:
                 remaining = self._retry_at - monotonic()
             if remaining <= 0:
                 return
-            if remaining > _MAX_DELAY:
-                raise WHOError("rate_limited", 429, stop=True)
             sleep(remaining)
 
 

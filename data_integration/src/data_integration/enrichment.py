@@ -75,6 +75,30 @@ def normalize_entity(
     return entity, terms
 
 
+def _cyclic_entities(entities: list[dict[str, Any]], stored_parents: dict[str, list[str]]) -> set[str]:
+    new_parents = {entity["uri"]: entity["parent_uris"] for entity in entities}
+    invalid = set()
+    for uri in new_parents:
+        path = {uri}
+        current = uri
+        while parents := new_parents.get(current, stored_parents.get(current, [])):
+            current = parents[0]
+            if current in path:
+                invalid.add(uri)
+                break
+            path.add(current)
+    return invalid
+
+
+def _failure(uri: str, error: WHOError) -> dict[str, Any]:
+    return {
+        "uri": error.uri or uri,
+        "attempted_at": datetime.now(UTC),
+        "error_kind": error.kind,
+        "http_status": error.status,
+    }
+
+
 def enrich(
     connection: DuckDBPyConnection, client: WHOClient, *, codes: list[str] | None = None, workers: int = 4
 ) -> int:
@@ -106,26 +130,31 @@ def enrich(
             visited.update(pending)
             missing = sorted(pending.difference(parents_by_uri))
             if missing:
-                client.authenticate()
+                try:
+                    client.authenticate()
+                except WHOError as error:
+                    connection.execute(
+                        "INSERT INTO who_failures SELECT unnest(?, recursive := true)", [[_failure(missing[0], error)]]
+                    )
+                    raise
             for batch in batched(missing, _BATCH_SIZE):
                 entities, terms, errors = [], [], []
                 stop = None
-                for uri, result in zip(batch, pool.map(fetch, batch), strict=True):
+                for uri, result in zip(batch, pool.map(fetch, batch, buffersize=workers), strict=True):
                     if isinstance(result, WHOError):
-                        errors.append(
-                            {
-                                "uri": uri,
-                                "attempted_at": datetime.now(UTC),
-                                "error_kind": result.kind,
-                                "http_status": result.status,
-                            }
-                        )
+                        errors.append(_failure(uri, result))
                         if result.stop:
                             stop = result
+                            break
                     else:
                         entity, entity_terms = result
                         entities.append(entity)
                         terms.extend(entity_terms)
+
+                if invalid := _cyclic_entities(entities, parents_by_uri):
+                    entities = [row for row in entities if row["uri"] not in invalid]
+                    terms = [row for row in terms if row["entity_uri"] not in invalid]
+                    errors.extend(_failure(uri, WHOError("hierarchy_cycle", 200)) for uri in sorted(invalid))
 
                 connection.begin()
                 try:
