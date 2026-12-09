@@ -73,10 +73,10 @@ Selected persistent store: [DuckDB 2.0](duckdb.md). Start with FTS + native exac
 [Hybrid retrieval diagram](diagrams/hybrid-retrieval.svg) · [Hardware allocation diagram](diagrams/hardware-acceleration.svg)
 
 - [x] Integrate multilingual E5 Small at a pinned revision through native OpenVINO CPU, with the matching tokenizer, masked mean pooling, query/passage prefixes and normalization. The optional NPU probe rejected FP32.
-- [ ] Add the embeddings table and model/corpus manifest to the existing DuckDB artifact. Package the matching FTS extension and encoder weights during build. If FAISS is tested, build IndexIDMap + IndexFlatIP from stable DuckDB vector IDs at startup. Measure startup, warm latency, peak memory and exact top-k agreement before enabling it.
-- [ ] Fuse unique code rankings via RRF, compare full-note and diagnosis-focused queries. Use starting top 30–50 each, 20–30 fused. Evaluate recall@k, exact-match score, latency and memory. Stop adding models if gains are not justified.
+- [x] Persist model/corpus manifests and one vector per category in both existing snapshots. Package model weights and title-only vectors in Docker and retain lexical fallback.
+- [x] Fuse the first 50 unique codes from each retriever using equal-weight RRF with k=60. Evaluate lexical, semantic and hybrid retrieval with the same clinical query preparation.
 
-Proposed files: src/morbitype/embeddings.py, retrieval.py, taxonomy.py; data_integration indexing command or scripts/build_index.py; artifacts manifest, indexes, model weights or Docker build download; tests/test_retrieval.py. Use one shared encoder implementation.
+The implementation extends `embeddings.py`, `retrieval.py`, the existing prediction CLI and evaluation script, with packaged SQL queries and regression tests.
 
 ### Building and evaluating embeddings
 
@@ -92,6 +92,49 @@ uv run --locked python scripts/score.py --gold data/dev_notes.jsonl --pred out/h
 Use `--mode lexical` or `--mode semantic` for the other comparisons, and use distinct output paths. The encoder hashes the corpus and resumes saved batches. Repeating a completed compatible build reuses its vectors. A changed model or corpus requires `--rebuild`. Successful inserts remain available after interruption. Texts are grouped by length within the pending batch list to reduce padding.
 
 Model files come from [multilingual E5 Small](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3) under its MIT model license. Docker downloads the pinned files during build and retains them beside the title-only database. Runtime encoding loads local files and never calls the model repository.
+
+| Corpus | Mode | Official score / 75 | Top-1 | Top-3 | Recall@10 | Recall@20 | Recall@50 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Titles | Lexical | 16.7 | 20.0% | 26.7% | 48.3% | 58.3% | 66.7% |
+| Titles | Semantic | 15.4 | 18.3% | 25.0% | 35.0% | 46.7% | 56.7% |
+| Titles | Hybrid | 20.0 | 25.0% | 30.0% | 45.0% | 58.3% | 75.0% |
+| Enriched | Lexical | 35.0 | 41.7% | 56.7% | 71.7% | 80.0% | 86.7% |
+| Enriched | Semantic | 17.9 | 20.0% | 31.7% | 46.7% | 55.0% | 65.0% |
+| Enriched | Hybrid | 34.6 | 41.7% | 55.0% | 68.3% | 75.0% | 85.0% |
+
+All six runs cover all 60 IDs with zero invalid codes. Lexical remains the default because enriched lexical exceeds the initial equal-weight hybrid score. The new modes are explicit options.
+
+| Corpus | Mode | Warm p50 / p95 milliseconds |
+|---|---|---:|
+| Titles | Lexical | 23.40 / 26.55 |
+| Titles | Semantic | 37.93 / 57.06 |
+| Titles | Hybrid | 60.14 / 78.68 |
+| Enriched | Lexical | 27.86 / 31.50 |
+| Enriched | Semantic | 38.42 / 56.41 |
+| Enriched | Hybrid | 67.61 / 89.97 |
+
+Timings were measured sequentially after corpus generation and the initial Docker build finished. They include query preparation, CPU query encoding for dense modes, and SQL retrieval. They exclude model loading and compatibility checks. Semantic-only retrieval bypasses BM25 unless it needs lexical fallback.
+
+| Enriched lexical miss | Semantic gold rank | Hybrid gold rank |
+|---|---:|---:|
+| dev-002 | 3 | 11 |
+| dev-003 | Outside 50 | Outside 50 |
+| dev-012 | 9 | 18 |
+| dev-019 | Outside 50 | Outside 50 |
+| dev-040 | 11 | 23 |
+| dev-044 | Outside 50 | Outside 50 |
+| dev-051 | Outside 50 | Outside 50 |
+| dev-056 | Outside 50 | Outside 50 |
+
+Fusion recovers three of eight lexical misses into the top 50, but loses four other hits (`dev-041`, `dev-042`, `dev-050`, `dev-057`). It adds five top-three hits and loses six, retaining 28 of the 34 lexical top-three hits. These measured tradeoffs leave improved clinical ranking for a subsequent phase.
+
+Both artifacts contain 18,375 valid vectors. A repeat build reused the completed title and enriched vectors in 0.49 and 0.59 seconds respectively. An interrupted enriched build resumed from committed batches. Grouping pending texts by length reduced padding work. The optional NPU probe rejected FP32, so the supported path remains CPU.
+
+A clean clone of `38dc9cd` completed a no-cache Docker build including model downloads and corpus encoding. With networking disabled, the exact assessment command scored 16.7/75 and an explicit hybrid run scored 20.0/75, both with complete coverage. A separate Docker run with a missing model directory exercised lexical fallback and scored 16.7/75.
+
+The final working-tree Docker build also passed after semantic-only execution was moved ahead of BM25. Offline lexical, semantic and hybrid runs each emitted 60 valid predictions. Semantic and hybrid reproduced scores of 15.4/75 and 20.0/75.
+
+Final local verification passed all 20 tests, relevant Ruff checks and 69 local documentation links. All 360 per-note evaluation rows matched official scorer outputs and contained unique valid codes. Repository-wide Ruff continues to flag the supplied scorer's original FURB122 and formatting issues.
 
 ## P1 — Optional LLM ranking
 

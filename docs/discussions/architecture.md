@@ -1,6 +1,6 @@
 # Morbitype architecture
 
-Updated 2026-12-09 after the first lexical prediction baseline. The [brief](../BRIEF.md), [scorer](../../scripts/score.py) and [DuckDB selection](duckdb.md) govern the implementation.
+Updated 2026-12-09 after CPU embedding generation and semantic/hybrid evaluation. The [brief](../BRIEF.md), [scorer](../../scripts/score.py) and [DuckDB selection](duckdb.md) govern the implementation.
 
 ## Problem and contract
 

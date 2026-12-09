@@ -103,3 +103,11 @@
 - **Options** Semantic-only retrieval, direct score mixing, or reciprocal rank fusion over the two ordered code lists.
 - **Evidence** Initial title-only scores were 16.7/75 lexical, 15.4 semantic and 20.0 hybrid. Hybrid recall@50 reached 75.0%. Enriched embeddings and the Docker model build were still in progress when this decision was recorded.
 - **Revisit** Select deployment defaults after the enriched comparison, including recovered lexical misses and regressed correct predictions.
+
+## 2026-12-09 23:48 IST — Retain lexical default after the enriched hybrid comparison
+
+- **Commit reference** `38dc9cd` is the parent of the evaluation commit carrying this entry.
+- **Decision** Retain lexical as the default and expose semantic/hybrid as explicit modes. Keep semantic-only execution free of BM25 work unless fallback is necessary.
+- **Options** Switch the default globally to hybrid, choose a corpus-dependent default, or preserve explicit mode selection after evaluating both corpora.
+- **Evidence** Scores on the enriched corpus were 35.0/75 lexical, 17.9 semantic and 34.6 hybrid. Semantic recovered three of the eight lexical top-50 misses, and fusion kept those three but lost four other top-50 hits. Fusion added five top-three hits and lost six. Title-only hybrid scored 20.0/75. A clean no-cache Docker build at `38dc9cd` packaged model files and vectors, ran offline and reproduced the title scores. The final working-tree Docker build passed all three modes offline with complete coverage and reproduced semantic 15.4/75 and hybrid 20.0/75.
+- **Revisit** Address specificity and ranking with the recorded candidate lists before changing fusion weights or adding another model.

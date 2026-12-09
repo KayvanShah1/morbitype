@@ -4,9 +4,9 @@ Morbitype uses DuckDB 2.0.1 as its persistent knowledge base. Taxonomy ingestion
 
 ## Implemented schema and FTS
 
-`categories.code` is the prediction allowlist and stable join key for the planned embedding table. The release-qualified `categories.uri` joins to `who_entities.uri`. `hierarchy` uses WHO's parent declarations, including uncoded blocks, and WHO's child declarations remain available in the entity records. `who_terms` separates positive labels from exclusions and cross-references. `kb_manifest` pins schema, release, language, API version and supplied input fingerprint.
+`categories.code` is the prediction allowlist and stable join key for the embedding table. The release-qualified `categories.uri` joins to `who_entities.uri`. `hierarchy` uses WHO's parent declarations, including uncoded blocks, and WHO's child declarations remain available in the entity records. `who_terms` separates positive labels from exclusions and cross-references. `kb_manifest` pins schema, release, language, API version and supplied input fingerprint.
 
-Build the index from `search_content` and query the materialized `search_documents` table. The build uses Porter stemming, English stopwords and a Unicode alphanumeric token pattern. On the supplied title-only corpus, preserving digits made exact-title queries for type 1 and type 2 diabetes rank their matching codes above the other code. Index creation and read-only queries were verified with the installed Windows FTS extension. Linux image packaging remains pending. [Build commands](../../data_integration/README.md)
+Build the index from `search_content` and query the materialized `search_documents` table. The build uses Porter stemming, English stopwords and a Unicode alphanumeric token pattern. On the supplied title-only corpus, preserving digits made exact-title queries for type 1 and type 2 diabetes rank their matching codes above the other code. Offline FTS loading was verified on Windows and in the Linux image. [Build commands](../../data_integration/README.md)
 
 ```sql
 WITH scored AS MATERIALIZED (
@@ -20,9 +20,11 @@ ORDER BY score DESC, code
 LIMIT 50;
 ```
 
-## Embedding schema for the next phase
+## Implemented embedding schema
 
-Keep one row per `categories.code` in a separate table with a fixed-size `FLOAT[d]` vector. The first model trial will determine `d`. Store model ID, immutable revision, dimension, pooling, normalization and corpus fingerprint together with the vector table, and reject dimension or fingerprint mismatches before querying. If FAISS is justified by a benchmark, assign stable IDs from sorted codes and build the in-memory index from DuckDB. The initial artifact has no vector rows or encoder dependency.
+`embeddings` stores one normalized `FLOAT[384]` vector per supplied category. `embedding_manifest` binds the vectors to the ordered search corpus fingerprint and pinned model files, revision, prefixes, pooling, maximum length and precision. Runtime validates completeness, finite elements and unit norms. Optional vector tables are added by the embedding command, so existing lexical artifacts remain usable.
+
+Semantic search uses native exact cosine. Equal-weight RRF combines the first 50 lexical and semantic codes with k=60. Both model loading and failed inference retain lexical fallback. Evaluation keeps requested modes explicit and fails if dense inference cannot run. [SQL implementation](../../src/morbitype/sql/embeddings.sql.jinja) · [Measured results](plan.md#building-and-evaluating-embeddings)
 
 ## Historical Q&A
 
@@ -558,4 +560,4 @@ Timebox a small comparison, not a full ablation study. Use the same frozen corpu
 - [DuckDB text analytics example](https://duckdb.org/2025/06/13/text-analytics).
 - [FAISS indexes](https://github.com/facebookresearch/faiss/wiki/Faiss-indexes) and [metric types and distances](https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances).
 
-Windows and Linux Docker runs verified offline FTS and end-to-end lexical inference. Native cosine was checked on fixed-size arrays, and dense inference remains pending. See the current [lexical results](plan.md#lexical-baseline-results).
+Windows and Linux Docker runs verified offline FTS, OpenVINO CPU inference and native exact cosine. The Docker build packages revision-pinned model files and title-only vectors. See the current [lexical results](plan.md#lexical-baseline-results) and [semantic/hybrid results](plan.md#building-and-evaluating-embeddings).

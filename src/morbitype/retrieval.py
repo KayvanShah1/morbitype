@@ -84,25 +84,26 @@ def search_codes(
         raise ValueError("Invalid retrieval mode or candidate limit")
     queries = prepare_queries(text)
     lexical = []
+    semantic = []
     candidate_limit = max(50, limit) if mode == "hybrid" else limit
-    for query in queries:
-        if query:
-            rows = connection.execute(_SQL.bm25, [query, candidate_limit]).fetchall()
-            if rows:
-                lexical = [code for (code,) in rows]
-                break
     if mode != "lexical" and encoder is not None and not getattr(encoder, "failed", False) and queries:
         try:
             vector = encoder.encode([queries[0]])[0].tolist()
             semantic = [row[0] for row in connection.execute(_DENSE_SQL.semantic, [vector, candidate_limit]).fetchall()]
             if mode == "semantic":
                 return semantic
-            return fuse_rankings(lexical, semantic, limit)
         except (OSError, ValueError, RuntimeError, duckdb.Error) as error:
             encoder.failed = True
             get_logger(__name__).warning(
                 "Semantic inference failed, using lexical", extra={"reason": type(error).__name__}
             )
+    for query in queries:
+        rows = connection.execute(_SQL.bm25, [query, candidate_limit]).fetchall()
+        if rows:
+            lexical = [code for (code,) in rows]
+            break
+    if semantic:
+        return fuse_rankings(lexical, semantic, limit)
     if lexical:
         return lexical[:limit]
     return [connection.execute(_SQL.fallback).fetchone()[0]]
