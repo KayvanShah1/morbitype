@@ -135,3 +135,11 @@
 - **Options** One verified credential, per-request round-robin through verified keys, or a full fallback route pool.
 - **Evidence** Ten of eleven supplied credentials authenticated and listed GPT-OSS 120B; one returned HTTP 401 and was excluded. Only validated credentials are saved in ignored `.env`. The rotation regression checks wraparound, four single requests and one accumulated budget. All 42 tests passed.
 - **Revisit** Verify current key validity before later development runs. Rotation does not establish a larger account-level allowance. Grading auto-selection still permits only OpenAI/Anthropic.
+
+## 2026-12-10 00:46 IST - Keep hosted development evidence separate from submission claims
+
+- **Commit reference** Parent `1198482`, evaluation commit carrying this entry.
+- **Decision** Retain one clinical prompt and the lexical-preserving union. Use equal-weight fusion hints for the clinical pool and separately selected artifact-specific RRF weights for fallback. Report full local scores, paired 12-note Groq scores and six-case synthetic results separately.
+- **Options** Treat enriched/Groq scores as submission evidence, expand repeated dev tuning, or publish bounded measurements with explicit artifact/provider/sample limits.
+- **Evidence** Paired Groq scores were 31.2/75 title-only and 52.1/75 enriched, with all 24 requests validated and no fallbacks. Estimated 300-note Groq costs were $0.347/$0.517, without cache discounts; actual allowed-provider usage is unknown. Both independent six-case runs reached 5/6 top-1. The final enriched run successfully rotated six distinct validated credentials. Parent specificity and missing cough candidates remained observed failures. All 42 tests passed; actual offline CLI and SDK proxy-failure runs retained full coverage and local scores. The original scorer remains unchanged with its pre-existing lint/format issues.
+- **Revisit** Verify actual allowed-model access and the grading proxy, then perform the deferred clean-clone Docker image test before submission. Evaluate broader independent cases before making a hidden-score estimate.

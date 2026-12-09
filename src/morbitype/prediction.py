@@ -64,7 +64,9 @@ class Predictor:
             50,
             mode=mode,
             encoder=self.encoder,
-            lexical_weight=self.local_lexical_weight if self.mode == "auto" else self.lexical_weight,
+            lexical_weight=self.local_lexical_weight
+            if self.mode == "auto" and mode == self.local_mode
+            else self.lexical_weight,
             semantic_weight=self.semantic_weight,
         )
         fallback = candidates

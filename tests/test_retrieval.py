@@ -233,8 +233,10 @@ def test_auto_failure_preserves_configured_semantic_weight(indexed, tmp_path, mo
 
     lexical = [Candidate("ZZ02", lexical_rank=1), Candidate("ZZ01", lexical_rank=2)]
     semantic = [Candidate("QA00", semantic_rank=1), Candidate("ZZ01", semantic_rank=2)]
+    weights = []
 
     def retrieve(connection, text, limit, *, mode, encoder, lexical_weight, semantic_weight):
+        weights.append((mode, lexical_weight, semantic_weight))
         if mode == "union":
             return union_candidates(lexical, semantic)
         return fuse_candidates(lexical, semantic, limit, lexical_weight=lexical_weight, semantic_weight=semantic_weight)
@@ -243,8 +245,10 @@ def test_auto_failure_preserves_configured_semantic_weight(indexed, tmp_path, mo
     monkeypatch.setattr("morbitype.prediction.load_encoder", lambda *args: None)
     with open_index(indexed) as connection:
         predictor = Predictor(connection, tmp_path, RankerSettings(_env_file=None), ranker="off", semantic_weight=0)
+        predictor.local_lexical_weight = 3
         expected = predictor.predict("Type 2 sample disorder").codes
         predictor.ranker.disabled_reason = None
         monkeypatch.setattr(predictor.ranker, "rank", lambda *args: (None, "api_or_response_error"))
         assert predictor.predict("Type 2 sample disorder").codes == expected
+        assert weights == [("hybrid", 3, 0), ("union", 1, 0), ("hybrid", 3, 0)]
         predictor.close()

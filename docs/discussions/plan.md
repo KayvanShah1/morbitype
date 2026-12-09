@@ -143,8 +143,8 @@ Final local verification passed all 20 tests, relevant Ruff checks and 69 local 
 - [x] Add batched candidate metadata, original-note clinical reasoning prompt, candidate-restricted structured output and deterministic local fallback.
 - [x] Verify published allowed model IDs/prices and implement direct SDK calls, proxy support, a conservative $0.90 run budget and bounded requests.
 - [x] Compare local retrieval on all 60 dev notes and choose measured fallback defaults.
-- [ ] Complete paced Groq development comparison and six independent synthetic cases. Account-level OpenAI/Anthropic access remains unverified without their keys.
-- [ ] Complete final checks and record hosted metrics. Docker image testing is deferred by the user for this milestone.
+- [x] Complete a paced, balanced 12-note Groq comparison on each artifact and six independent synthetic cases on each. Account-level OpenAI/Anthropic access remains unverified without their keys.
+- [x] Complete final checks and record hosted metrics. Docker image testing is deferred by the user for this milestone.
 
 Implementation and actual results are maintained in the [clinical ranking report](clinical-ranking.md). Groq results are development-only. The clean-clone artifact remains title-only.
 

@@ -15,8 +15,8 @@ uv run --locked morbitype --db artifacts/title-only.duckdb --ranker off in/notes
 
 The strongest verified local title-only configuration scored **20.0/75** on all 60 dev notes. The original lexical baseline remains available through `--mode lexical --ranker off` at **16.7/75**. Local enriched RRF at 3:1 scored **38.7/75**. The enriched artifact is not included in the clean-clone image. These are development measurements, not a measured hidden score.
 
-Groq GPT-OSS is development-only and requires an explicit evaluation option. [Clinical ranking, costs and evaluation](docs/discussions/clinical-ranking.md) records hosted results separately from the submission artifact. Six independently reviewed synthetic cases cover specificity, negation, Spanish, uncertainty and unrelated history; they provide narrow smoke coverage.
+Groq GPT-OSS is development-only and requires an explicit evaluation option. On the paired 12-note sample it scored 31.2/75 title-only and 52.1/75 enriched, with zero fallbacks. These are separate from the full 60-note local scores. [Clinical ranking, costs and evaluation](docs/discussions/clinical-ranking.md) records hosted results separately from the submission artifact. Six independently reviewed synthetic cases cover specificity, negation, Spanish, uncertainty and unrelated history; they provide narrow smoke coverage.
 
-The additional local metadata comes from versioned WHO MMS API responses. Model files are revision-pinned multilingual E5 Small under its MIT license. A genuine tooling error caught during this phase was marking embedding manifests complete before validating vectors; validation now precedes completion, with a regression check.
+The additional local metadata comes from versioned WHO MMS API responses. Model files are revision-pinned multilingual E5 Small under its MIT license. Independent review caught an AI-generated fallback path dropping the configured semantic weight; the fix and regression test preserve the selected local ordering on API errors.
 
 [Setup and ingestion](data_integration/README.md) | [Architecture](docs/discussions/architecture.md) | [Decision log](docs/DECISIONS.md)

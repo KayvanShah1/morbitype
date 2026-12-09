@@ -153,20 +153,39 @@ def test_invalid_proxy_preserves_fallback(monkeypatch):
 
 
 def test_development_keys_rotate_between_requests_with_one_shared_budget(monkeypatch):
-    client = Mock()
     seen = []
+    sdk = openai.OpenAI
 
-    def complete(**kwargs):
-        seen.append(client.api_key)
-        return response(["A"])
+    def handle(request):
+        seen.append(request.headers["authorization"])
+        return httpx.Response(
+            200,
+            json={
+                "id": "synthetic",
+                "object": "chat.completion",
+                "created": 0,
+                "model": "openai/gpt-oss-120b",
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": "stop",
+                        "message": {"role": "assistant", "content": '{"codes":["A"]}'},
+                    }
+                ],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120},
+            },
+        )
 
-    client.chat.completions.create.side_effect = complete
-    monkeypatch.setattr("morbitype.ranking.openai.OpenAI", Mock(return_value=client))
+    def make_client(**kwargs):
+        return sdk(**kwargs, http_client=httpx.Client(transport=httpx.MockTransport(handle), trust_env=False))
+
+    monkeypatch.setattr("morbitype.ranking.openai.OpenAI", make_client)
     ranker = ClinicalRanker(
         RankerSettings(_env_file=None), development=GroqSettings(api_keys=["first", "second", "third"])
     )
     for _ in range(4):
         assert ranker.rank("Synthetic note", [{"code": "A"}]) == (["A"], "ranked")
-    assert seen == ["first", "second", "third", "first"]
+    assert seen == ["Bearer first", "Bearer second", "Bearer third", "Bearer first"]
     assert ranker.requests == 4 and ranker.report()["credential_slots_used"] == 3
     assert ranker.spent_usd == pytest.approx(4 * (100 * 0.33 + 20 * 0.71) / 1e6)
+    ranker.close()
