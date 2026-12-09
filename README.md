@@ -17,6 +17,6 @@ uv run --locked data-integration --db artifacts/title-only.duckdb index --instal
 uv run --locked morbitype --db artifacts/title-only.duckdb in/notes.jsonl out/predictions.jsonl
 ```
 
-The title-only dev baseline scored **16.7/75** with 20.0% top-1, 26.7% top-3, and all 60 notes covered. Candidate recall at 10, 20, and 50 was 48.3%, 58.3%, and 66.7%. [Evaluation commands and results](docs/discussions/plan.md#lexical-baseline-results)
+The title-only dev baseline scored **16.7/75** with 20.0% top-1, 26.7% top-3, and all 60 notes covered. Candidate recall at 10, 20, and 50 was 48.3%, 58.3%, and 66.7%. The clean-clone Docker run also passed three synthetic checks for assessment priority, transcript handling, and empty-input fallback. [Evaluation commands and results](docs/discussions/plan.md#lexical-baseline-results)
 
 The optional WHO-enriched snapshot can be built separately. [Data integration guide](data_integration/README.md) · [Architecture](docs/discussions/architecture.md) · [Decision log](docs/DECISIONS.md)

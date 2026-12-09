@@ -69,5 +69,5 @@
 - **Commit reference** Same implementation commit, parent `8b0d651`.
 - **Decision** Build the FTS snapshot and install its matching extension in the Linux build stage. Ship the app and those build artifacts together with the exact Compose entry point. Share the artifact directory and FTS loading between runtime and ingestion.
 - **Options** Bundle an existing Windows artifact or build a portable, reproducible artifact inside the image from the supplied data.
-- **Evidence** Docker built the Linux CPU image with the locked workspace, all 18,375 supplied categories and its FTS extension. The existing enriched artifact was locked by VS Code and remains available as a local input option when its connection is released.
+- **Evidence** A no-cache Docker build from `d4fd0d3` built the Linux CPU image with the locked workspace, all 18,375 supplied categories and its FTS extension. The exact Compose command produced 63 valid predictions offline with no API keys, matched the local dev score, and passed three synthetic checks. The local enriched artifact remained locked by VS Code.
 - **Revisit** Verify redistribution terms for enriched WHO data before changing the clean-clone build inputs.

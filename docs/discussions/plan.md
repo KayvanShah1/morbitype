@@ -28,7 +28,7 @@ flowchart LR
 - [x] Query the existing FTS snapshot, rank and validate codes deterministically, flush each output line and emit a valid fallback for queries with no match.
 - [x] Run the official scorer and record top-1, top-3, coverage, invalid codes and per-note results for title-only FTS. Measure recall@10/20/50.
 - [ ] Score enriched FTS against the title-only baseline when the existing enriched snapshot is available to open.
-- [ ] Add early minimal Dockerfile/compose.yaml with service coder, CLI entry point, input/output mounts documented, CPU defaults and proxy/key environment forwarding. Verify exact brief command on representative notes, including no key. Keep this valid even if later work stops.
+- [x] Build the CPU-only `coder` image from the supplied taxonomy and verify the exact Compose command from a clean clone without API keys. Add proxy and key forwarding when hosted ranking is implemented.
 
 ### Lexical baseline results
 
@@ -38,6 +38,8 @@ flowchart LR
 | Diagnosis section or recent clinician turns, with full-note fallback | 16.7 | 20.0% | 26.7% | 48.3% | 58.3% | 66.7% |
 
 Both runs produced predictions for all 60 dev notes with zero invalid codes. The final title-only queries took 18.91 ms at p50 and 26.90 ms at p95 on the Windows development machine. Of 40 notes whose gold appeared in the first 50 candidates, 24 missed the top three. Another 20 missed the top 50. The enriched snapshot needs its VS Code connection released before it can be scored.
+
+A clean clone at `d4fd0d3` passed `docker compose build --no-cache coder` and the assessment command `docker compose run coder /in/notes.jsonl /out/predictions.jsonl`. With container networking disabled and no keys, it emitted 63 valid predictions covering the dev set and three synthetic smoke cases. The official Docker dev score matched the local score.
 
 ```bash
 uv run --locked morbitype --db artifacts/title-only.duckdb data/dev_notes.jsonl out/predictions.jsonl
