@@ -1,6 +1,6 @@
 # Morbitype architecture
 
-Updated 2026-12-09 after the data integration phase. The [brief](../BRIEF.md), [scorer](../../scripts/score.py) and [DuckDB selection](duckdb.md) govern the next implementation.
+Updated 2026-12-09 after the first lexical prediction baseline. The [brief](../BRIEF.md), [scorer](../../scripts/score.py) and [DuckDB selection](duckdb.md) govern the implementation.
 
 ## Problem and contract
 
@@ -28,7 +28,7 @@ flowchart LR
 | Enrichment | `who_entities` keeps normalized metadata, original JSON-LD, timestamps and both reported link directions. `who_terms` keeps labels and references with their term type and deprecation status. `who_failures` records unsuccessful targets. |
 | Hierarchy | `hierarchy` derives edges from each fetched entity's parent field. Categories, uncoded blocks, chapters and the release root all use the same URI representation. |
 | Lexical corpus | `search_content` supplies one document per valid code from the supplied title, WHO fully specified name, positive terms and short definition where available. `search_documents` and the FTS index are an explicit snapshot. |
-| Prediction and grading | The prediction CLI and Docker service remain pending. The official datasets and scorer continue to define the grading contract. |
+| Prediction and grading | The local CLI opens a validated FTS snapshot read-only, searches offline and flushes one prediction per ID. The Docker service builds its index from the supplied taxonomy. |
 
 Application SQL lives in package-local Jinja templates. Python loads named statements and binds record values through DuckDB. The enrichment template uses Jinja for its fixed table names. [Schema and FTS](../../src/morbitype/sql/knowledge.sql.jinja) · [Enrichment](../../data_integration/src/data_integration/sql/enrichment.sql.jinja) · [Coverage](../../data_integration/src/data_integration/sql/reporting.sql.jinja)
 
@@ -36,7 +36,9 @@ The live run fetched all 18,375 supplied categories and 815 additional hierarchy
 
 ## Selected retrieval direction
 
-Use DuckDB FTS for the first prediction baseline. Use native exact cosine when embeddings are added, with one fixed-size array per code in DuckDB and a corpus and model manifest. Benchmark startup-built FAISS only if native search warrants acceleration. The FTS/BM25 queries and fixed-array cosine function were verified locally. Prediction scoring, embedding generation and the Linux image remain future milestones. [DuckDB schema and retrieval decisions](duckdb.md)
+The baseline searches explicit diagnosis or impression text when available, then uses the latest clinician turns for transcripts and the full note when a focused query yields no results. DuckDB ranks by BM25 with code as the deterministic tie-breaker. The SQL joins to the supplied allowlist. A blank or unmatched note uses the same valid fallback on every run. [Retrieval SQL](../../src/morbitype/sql/retrieval.sql.jinja) · [Lexical evaluation](plan.md#lexical-baseline-results)
+
+Use native exact cosine when embeddings are added, with one fixed-size array per code in DuckDB and a corpus and model manifest. Benchmark startup-built FAISS only if native search warrants acceleration. [DuckDB schema and retrieval decisions](duckdb.md)
 
 ## Historical BM25S and FAISS proposal
 

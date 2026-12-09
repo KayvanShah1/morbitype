@@ -14,6 +14,7 @@ LANGUAGE = "en"
 API_VERSION = "v2"
 MMS_ROOT = f"https://id.who.int/icd/release/11/{MMS_RELEASE}/mms"
 SCHEMA_VERSION = 2
+DATABASE_FILENAME = "icd11.duckdb"
 _SQL = load_queries("morbitype", "knowledge.sql.jinja")
 _MMS_URI = re.compile(
     rf"https?://id\.who\.int/icd/release/11/(?:(?P<release>{MMS_RELEASE})/)?mms"
@@ -106,12 +107,17 @@ def initialize(connection: DuckDBPyConnection, taxonomy: Path) -> None:
         raise
 
 
-def build_fts(connection: DuckDBPyConnection, *, install: bool = False) -> None:
-    """Snapshot the current corpus and rebuild its DuckDB FTS index."""
-    validate_manifest(connection)
+def load_fts(connection: DuckDBPyConnection, *, install: bool = False) -> None:
+    """Load the local FTS extension, optionally installing it during a build."""
     if install:
         connection.execute(_SQL.install_fts)
     connection.execute(_SQL.load_fts)
+
+
+def build_fts(connection: DuckDBPyConnection, *, install: bool = False) -> None:
+    """Snapshot the current corpus and rebuild its DuckDB FTS index."""
+    validate_manifest(connection)
+    load_fts(connection, install=install)
     connection.begin()
     try:
         connection.execute(_SQL.rebuild_fts)

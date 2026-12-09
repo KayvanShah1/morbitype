@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, SecretStr
 
-from morbitype.knowledge import MMS_RELEASE
+from morbitype.knowledge import DATABASE_FILENAME, MMS_RELEASE
 from morbitype.settings import BaseProjectSettings
 from morbitype.settings import settings as common_settings
 
@@ -16,7 +16,7 @@ class WHOICDAPIConfig(BaseModel):
 
 
 class DataIntegrationSettings(BaseProjectSettings):
-    artifacts_dir: Path = Field(default_factory=lambda: common_settings.project_root / "artifacts")
+    artifacts_dir: Path = Field(default_factory=lambda: common_settings.artifacts_dir)
     who_icd_api: WHOICDAPIConfig = Field(default_factory=WHOICDAPIConfig)
 
     def model_post_init(self, __context: Any, /) -> None:
@@ -24,7 +24,7 @@ class DataIntegrationSettings(BaseProjectSettings):
 
     @property
     def database_path(self) -> Path:
-        return self.artifacts_dir / "icd11.duckdb"
+        return self.artifacts_dir / DATABASE_FILENAME
 
     @property
     def taxonomy_path(self) -> Path:

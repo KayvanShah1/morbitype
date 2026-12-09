@@ -1,0 +1,9 @@
+services:
+  coder:
+    build: .
+    cpus: 8
+    mem_limit: 16g
+    network_mode: none
+    volumes:
+      - ./in:/in:ro
+      - ./out:/out

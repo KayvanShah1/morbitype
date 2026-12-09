@@ -1,6 +1,6 @@
 # Incremental implementation plan
 
-Updated 2026-12-09. Follow the [brief](../BRIEF.md), [architecture](architecture.md), [discussion record](discussions.md) and [AGENTS.md](../../AGENTS.md). Data integration is complete locally. The next milestone is a runnable title-only prediction baseline.
+Updated 2026-12-09. Follow the [brief](../BRIEF.md), [architecture](architecture.md), [discussion record](discussions.md) and [AGENTS.md](../../AGENTS.md). The title-only lexical baseline runs and has an official dev score.
 
 ```mermaid
 flowchart LR
@@ -24,12 +24,26 @@ flowchart LR
 
 ## P0 — Runnable baseline and deployment contract
 
-- [ ] Replace the placeholder prediction entry point with a CLI that opens the title-only DuckDB artifact and reads note JSONL.
-- [ ] Query the existing FTS snapshot, rank and validate codes deterministically, and flush each output line. Add a deterministic fallback for queries with no match. Optionally extract a diagnosis section if the measured baseline warrants it.
-- [ ] Run the official scorer and record top-1, top-3, coverage, invalid codes and per-note results. Compare enriched FTS with title-only FTS and measure recall@10/20/50. Do not consume gold fields in inference.
+- [x] Replace the placeholder prediction entry point with a CLI that opens the title-only DuckDB artifact and reads note JSONL.
+- [x] Query the existing FTS snapshot, rank and validate codes deterministically, flush each output line and emit a valid fallback for queries with no match.
+- [x] Run the official scorer and record top-1, top-3, coverage, invalid codes and per-note results for title-only FTS. Measure recall@10/20/50.
+- [ ] Score enriched FTS against the title-only baseline when the existing enriched snapshot is available to open.
 - [ ] Add early minimal Dockerfile/compose.yaml with service coder, CLI entry point, input/output mounts documented, CPU defaults and proxy/key environment forwarding. Verify exact brief command on representative notes, including no key. Keep this valid even if later work stops.
 
-Proposed files: root pyproject.toml, uv.lock, .python-version only if necessary; src/morbitype/settings.py, cli.py, taxonomy.py, retrieval.py, pipeline.py; tests/test_pipeline.py; Dockerfile, compose.yaml, .dockerignore, .env.example. Names may change to fit existing code.
+### Lexical baseline results
+
+| Title-only FTS query | Official score / 75 | Top-1 | Top-3 | Recall@10 | Recall@20 | Recall@50 |
+|---|---:|---:|---:|---:|---:|---:|
+| Full note | 9.6 | 10.0% | 18.3% | 33.3% | 41.7% | 53.3% |
+| Diagnosis section or recent clinician turns, with full-note fallback | 16.7 | 20.0% | 26.7% | 48.3% | 58.3% | 66.7% |
+
+Both runs produced predictions for all 60 dev notes with zero invalid codes. The final title-only queries took 18.91 ms at p50 and 26.90 ms at p95 on the Windows development machine. Of 40 notes whose gold appeared in the first 50 candidates, 24 missed the top three. Another 20 missed the top 50. The enriched snapshot needs its VS Code connection released before it can be scored.
+
+```bash
+uv run --locked morbitype --db artifacts/title-only.duckdb data/dev_notes.jsonl out/predictions.jsonl
+uv run --locked python scripts/score.py --gold data/dev_notes.jsonl --pred out/predictions.jsonl --mms data/mms-2026-01.json --per-note out/per_note.jsonl
+uv run --locked python scripts/evaluate_lexical.py --db artifacts/title-only.duckdb --gold data/dev_notes.jsonl
+```
 
 ## P1 — Hybrid retrieval
 

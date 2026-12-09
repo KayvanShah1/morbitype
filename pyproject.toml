@@ -19,7 +19,7 @@ dependencies = [
 dev = ["ipykernel>=7.1.0", "pytest>=9.0.0", "ruff>=0.14.9"]
 
 [project.scripts]
-morbitype = "morbitype:main"
+morbitype = "morbitype.cli:main"
 
 [tool.ruff]
 extend-include = ["*.ipynb"]

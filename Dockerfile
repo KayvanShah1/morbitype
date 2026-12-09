@@ -1,0 +1,21 @@
+FROM ghcr.io/astral-sh/uv:0.13.12 AS uv
+FROM python:3.14-slim AS build
+
+COPY --from=uv /uv /usr/local/bin/uv
+WORKDIR /app
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
+
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+COPY data_integration ./data_integration
+RUN uv sync --locked --all-packages --no-dev --no-editable
+
+COPY data/mms-2026-01.json ./data/
+RUN .venv/bin/data-integration init && .venv/bin/data-integration index --install-fts
+
+FROM python:3.14-slim
+WORKDIR /app
+COPY --from=build /app/.venv /app/.venv
+COPY --from=build /app/artifacts/icd11.duckdb /app/artifacts/icd11.duckdb
+COPY --from=build /root/.duckdb /root/.duckdb
+ENTRYPOINT ["/app/.venv/bin/morbitype"]

@@ -154,6 +154,8 @@ activemq-data/
 .envrc
 .venv
 /artifacts/
+/in/
+/out/
 *.duckdb
 *.duckdb.wal
 *.duckdb.tmp/

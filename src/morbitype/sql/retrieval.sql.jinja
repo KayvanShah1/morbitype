@@ -1,0 +1,33 @@
+{% set snapshot -%}
+SELECT enriched_categories FROM fts_snapshot;
+{%- endset %}
+
+{% set disable_external_access -%}
+SET enable_external_access = false;
+{%- endset %}
+
+{% set corpus_size -%}
+SELECT
+    (SELECT count(*) FROM categories),
+    (SELECT count(*) FROM categories JOIN who_entities USING (uri)),
+    (SELECT count(*) FROM search_documents),
+    (SELECT count(DISTINCT code) FROM search_documents JOIN categories USING (code));
+{%- endset %}
+
+{% set bm25 -%}
+WITH scored AS MATERIALIZED (
+    SELECT s.code, fts_main_search_documents.match_bm25(s.code, ?) AS score
+    FROM search_documents s
+    JOIN categories c USING (code)
+)
+SELECT code FROM scored
+WHERE score IS NOT NULL
+ORDER BY score DESC, code
+LIMIT ?;
+{%- endset %}
+
+{% set fallback -%}
+SELECT code FROM categories
+ORDER BY (code = 'QA00') DESC, code
+LIMIT 1;
+{%- endset %}

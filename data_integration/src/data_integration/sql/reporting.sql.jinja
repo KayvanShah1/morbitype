@@ -11,8 +11,7 @@ SELECT count(*) FROM hierarchy;
 {% set missing_parents -%}
 SELECT count(DISTINCT parent_uri)
 FROM hierarchy
-WHERE parent_uri NOT IN (SELECT uri FROM who_entities)
-  AND child_uri IN (SELECT uri FROM who_entities);
+WHERE parent_uri NOT IN (SELECT uri FROM who_entities);
 {%- endset %}
 
 {% set term_coverage -%}

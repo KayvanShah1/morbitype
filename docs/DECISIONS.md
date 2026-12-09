@@ -55,3 +55,19 @@
 - **Options** Keep SQL inline, ship one file per statement, or group related statements into package-local Jinja files.
 - **Evidence** All 13 tests passed, including v1 migration, enrichment resume and FTS. Both wheels included their templates. An isolated wheel install ran `init`, `index` and `status` on the supplied 18,375-category taxonomy.
 - **Revisit** Keep new retrieval queries with their owning package when the prediction CLI is added.
+
+## 2026-12-09 23:04 IST — Focus BM25 queries on clinical assessments
+
+- **Commit reference** `8b0d651` is the parent of the commit carrying this first prediction baseline.
+- **Decision** Prefer explicit diagnosis text or the latest two clinician turns, fall back to the full note if the focused query has no hits, and use the supplied general examination code when lexical search finds no candidate.
+- **Options** Search the full note, an explicit diagnosis section, recent clinician turns, or an arbitrary text tail. Keep the same FTS artifact and score each query variant.
+- **Evidence** The title-only full-note run scored 9.6/75 with 53.3% recall@50. Diagnosis text and recent clinician turns raised the score to 16.7/75 and recall@50 to 66.7%, with complete coverage and valid codes. The arbitrary tail underperformed on transcripts. Review caught the first matcher treating a previous diagnosis as current. The revised matcher uses explicit heading boundaries and a regression test covers the case.
+- **Revisit** Compare the same path against the enriched corpus, then use the per-note failures to guide dense retrieval and ranking.
+
+## 2026-12-09 23:04 IST — Build an offline title-only Docker image
+
+- **Commit reference** Same implementation commit, parent `8b0d651`.
+- **Decision** Build the FTS snapshot and install its matching extension in the Linux build stage. Ship the app and those build artifacts together with the exact Compose entry point. Share the artifact directory and FTS loading between runtime and ingestion.
+- **Options** Bundle an existing Windows artifact or build a portable, reproducible artifact inside the image from the supplied data.
+- **Evidence** Docker built the Linux CPU image with the locked workspace, all 18,375 supplied categories and its FTS extension. The existing enriched artifact was locked by VS Code and remains available as a local input option when its connection is released.
+- **Revisit** Verify redistribution terms for enriched WHO data before changing the clean-clone build inputs.
