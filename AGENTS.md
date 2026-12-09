@@ -74,4 +74,4 @@ DuckDB 2.0 is the selected persistent knowledge base. Start with FTS and native 
 
 ## Current milestone
 
-Build and score the offline lexical retrieval baseline and prediction CLI with DuckDB FTS and BM25 over the existing snapshots. Keep the title-only build reproducible and use the enriched snapshot for comparison when available. Follow the [plan](docs/discussions/plan.md) for acceptance gates.
+Extend the verified lexical baseline with pinned multilingual E5 Small OpenVINO CPU embeddings, native DuckDB exact cosine and equal-weight RRF. Compare lexical, semantic and hybrid retrieval before choosing a default. Keep lexical fallback and offline Docker packaging reproducible. Follow the [plan](docs/discussions/plan.md) for acceptance gates.

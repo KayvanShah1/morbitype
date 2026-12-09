@@ -1,6 +1,6 @@
 # Incremental implementation plan
 
-Updated 2026-12-09. Follow the [brief](../BRIEF.md), [architecture](architecture.md), [discussion record](discussions.md) and [AGENTS.md](../../AGENTS.md). The title-only lexical baseline runs and has an official dev score.
+Updated 2026-12-09. Follow the [brief](../BRIEF.md), [architecture](architecture.md), [discussion record](discussions.md) and [AGENTS.md](../../AGENTS.md). Lexical retrieval is verified. OpenVINO embeddings and exact semantic/hybrid retrieval extend the same flow.
 
 ```mermaid
 flowchart LR
@@ -72,11 +72,26 @@ Selected persistent store: [DuckDB 2.0](duckdb.md). Start with FTS + native exac
 
 [Hybrid retrieval diagram](diagrams/hybrid-retrieval.svg) · [Hardware allocation diagram](diagrams/hardware-acceleration.svg)
 
-- [ ] Start multilingual E5 small, model revision pinned. Generate normalized corpus embeddings once; query uses identical model/pooling/prefix. Verify CPU; optional OpenVINO NPU/GPU locally, timebox debugging to 15 minutes. Use CPU if unavailable.
+- [x] Integrate multilingual E5 Small at a pinned revision through native OpenVINO CPU, with the matching tokenizer, masked mean pooling, query/passage prefixes and normalization. The optional NPU probe rejected FP32.
 - [ ] Add the embeddings table and model/corpus manifest to the existing DuckDB artifact. Package the matching FTS extension and encoder weights during build. If FAISS is tested, build IndexIDMap + IndexFlatIP from stable DuckDB vector IDs at startup. Measure startup, warm latency, peak memory and exact top-k agreement before enabling it.
 - [ ] Fuse unique code rankings via RRF, compare full-note and diagnosis-focused queries. Use starting top 30–50 each, 20–30 fused. Evaluate recall@k, exact-match score, latency and memory. Stop adding models if gains are not justified.
 
 Proposed files: src/morbitype/embeddings.py, retrieval.py, taxonomy.py; data_integration indexing command or scripts/build_index.py; artifacts manifest, indexes, model weights or Docker build download; tests/test_retrieval.py. Use one shared encoder implementation.
+
+### Building and evaluating embeddings
+
+```bash
+uv sync --locked --all-packages
+uv run --locked python -m morbitype.embeddings --download --db artifacts/title-only.duckdb
+uv run --locked python -m morbitype.embeddings --db artifacts/icd11.duckdb
+uv run --locked morbitype --db artifacts/icd11.duckdb --mode hybrid in/notes.jsonl out/hybrid.jsonl
+uv run --locked python scripts/evaluate_lexical.py --db artifacts/icd11.duckdb --mode hybrid --gold data/dev_notes.jsonl --per-note out/hybrid-candidates.jsonl --predictions out/hybrid.jsonl
+uv run --locked python scripts/score.py --gold data/dev_notes.jsonl --pred out/hybrid.jsonl --mms data/mms-2026-01.json
+```
+
+Use `--mode lexical` or `--mode semantic` for the other comparisons, and use distinct output paths. The encoder hashes the corpus and resumes saved batches. Repeating a completed compatible build reuses its vectors. A changed model or corpus requires `--rebuild`. Successful inserts remain available after interruption. Texts are grouped by length within the pending batch list to reduce padding.
+
+Model files come from [multilingual E5 Small](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3) under its MIT model license. Docker downloads the pinned files during build and retains them beside the title-only database. Runtime encoding loads local files and never calls the model repository.
 
 ## P1 — Optional LLM ranking
 

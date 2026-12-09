@@ -1,0 +1,60 @@
+{% set corpus -%}
+SELECT code, search_text FROM search_documents ORDER BY code;
+{%- endset %}
+
+{% set create_tables -%}
+CREATE TABLE IF NOT EXISTS embedding_manifest (
+    descriptor JSON NOT NULL,
+    corpus_sha256 VARCHAR NOT NULL,
+    complete BOOLEAN NOT NULL DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS embeddings (
+    code VARCHAR PRIMARY KEY,
+    vector FLOAT[384] NOT NULL
+);
+{%- endset %}
+
+{% set manifest_exists -%}
+SELECT count(*) FROM information_schema.tables
+WHERE table_schema = 'main' AND table_name = 'embedding_manifest';
+{%- endset %}
+
+{% set read_manifest -%}
+SELECT descriptor, corpus_sha256, complete FROM embedding_manifest;
+{%- endset %}
+
+{% set clear -%}
+DELETE FROM embeddings;
+DELETE FROM embedding_manifest;
+{%- endset %}
+
+{% set start_manifest -%}
+INSERT INTO embedding_manifest VALUES (?, ?, false);
+{%- endset %}
+
+{% set codes -%}
+SELECT code FROM embeddings;
+{%- endset %}
+
+{% set insert_batch -%}
+INSERT INTO embeddings SELECT unnest(?, recursive := true);
+{%- endset %}
+
+{% set complete -%}
+UPDATE embedding_manifest SET complete = true;
+{%- endset %}
+
+{% set validate_vectors -%}
+SELECT count(*)
+FROM embeddings e
+JOIN search_documents s USING (code)
+WHERE NOT list_has_any(list_transform(vector, lambda x: x IS NULL OR NOT isfinite(x)), [true])
+  AND abs(array_inner_product(vector, vector) - 1.0) < 0.001;
+{%- endset %}
+
+{% set semantic -%}
+SELECT e.code
+FROM embeddings e JOIN categories c USING (code)
+ORDER BY array_cosine_similarity(e.vector, ?::FLOAT[384]) DESC, e.code
+LIMIT ?;
+{%- endset %}

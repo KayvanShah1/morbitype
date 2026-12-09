@@ -40,7 +40,11 @@ The baseline searches explicit diagnosis or impression text when available, then
 
 One DuckDB thread keeps BM25 sums stable across candidate limits. The existing title-only and enriched snapshots scored 16.7/75 and 35.0/75 respectively, with all dev IDs covered. The evaluator exports top-50 ranks and failure stages for each note without copying clinical text.
 
-Use native exact cosine when embeddings are added, with one fixed-size array per code in DuckDB and a corpus and model manifest. Benchmark startup-built FAISS only if native search warrants acceleration. [DuckDB schema and retrieval decisions](duckdb.md)
+Multilingual E5 Small now runs locally through OpenVINO CPU. The model revision and file hashes are fixed in `embeddings.py`. Corpus encoding uses the materialized search snapshot, `passage: ` prefixes, masked mean pooling and L2 normalization. Query encoding uses the shared clinical query preparation and `query: ` prefixes.
+
+`embeddings` stores one `FLOAT[384]` per code. `embedding_manifest` records the model/tokenizer revision and hashes, pooling, prefixes, precision, maximum length and corpus fingerprint. Batch inserts support resume. A completed compatible corpus is reused, while a changed corpus requires explicit regeneration. Semantic retrieval uses native `array_cosine_similarity` and hybrid retrieval sums equal reciprocal ranks with k=60 from the first 50 lexical and semantic candidates. [Embedding SQL](../../src/morbitype/sql/embeddings.sql.jinja)
+
+The prediction CLI accepts `--mode lexical|semantic|hybrid` and falls back to lexical retrieval when local dense artifacts or inference are unavailable. Evaluation refuses to label a lexical fallback as semantic or hybrid. Model downloads are explicit build operations. The Docker image contains the title-only vectors and pinned model files for offline execution.
 
 ## Historical BM25S and FAISS proposal
 
@@ -136,7 +140,7 @@ Build time may use network; runtime model calls only api.openai.com/api.anthropi
 
 ![Hardware acceleration and CPU portability](diagrams/hardware-acceleration.svg)
 
-Local Intel Core Ultra 9 386H with Windows-detected NPU: optional OpenVINO CPU/GPU/NPU selection; actual compilation and throughput unverified. Benchmark warm vs cold on representative texts. Fixed input shapes may be needed. Timebox experimentation and use CPU when necessary. Docker must use CPU with all weights packaged; NPU is not a prerequisite.
+The local OpenVINO runtime detected CPU, GPU and NPU devices. CPU inference passed. An optional NPU compilation probe rejected the FP32 precision setting. The supported inference path uses CPU. Docker includes the model weights and uses CPU explicitly.
 
 ## Verification and open risks
 

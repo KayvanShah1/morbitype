@@ -12,10 +12,12 @@ RUN uv sync --locked --all-packages --no-dev --no-editable
 
 COPY data/mms-2026-01.json ./data/
 RUN .venv/bin/data-integration init && .venv/bin/data-integration index --install-fts
+RUN .venv/bin/python -m morbitype.embeddings --download --db /app/artifacts/icd11.duckdb
 
 FROM python:3.14-slim
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /app/artifacts/icd11.duckdb /app/artifacts/icd11.duckdb
+COPY --from=build /app/artifacts/models /app/artifacts/models
 COPY --from=build /root/.duckdb /root/.duckdb
 ENTRYPOINT ["/app/.venv/bin/morbitype"]

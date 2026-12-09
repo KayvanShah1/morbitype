@@ -7,7 +7,7 @@ from pathlib import Path
 import duckdb
 
 from morbitype.knowledge import DATABASE_FILENAME
-from morbitype.retrieval import open_index, search_codes
+from morbitype.retrieval import load_encoder, open_index, search_codes
 from morbitype.settings import settings
 from morbitype.utils.logger import get_logger
 from morbitype.utils.operation import OperationLogContext
@@ -18,6 +18,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("input", type=Path, help="JSONL notes")
     parser.add_argument("output", type=Path, help="JSONL predictions")
     parser.add_argument("--db", type=Path, default=settings.artifacts_dir / DATABASE_FILENAME)
+    parser.add_argument("--mode", choices=("lexical", "semantic", "hybrid"), default="lexical")
+    parser.add_argument("--model-dir", type=Path, default=settings.model_dir)
     args = parser.parse_args(argv)
     args.output = args.output.resolve()
     if any(
@@ -31,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     seen = set()
     try:
         with open_index(args.db) as connection, args.input.open(encoding="utf-8-sig") as source:
+            encoder = load_encoder(connection, args.model_dir) if args.mode != "lexical" else None
             args.output.parent.mkdir(parents=True, exist_ok=True)
             with args.output.open("w", encoding="utf-8") as destination:
                 for line_number, line in enumerate(source, 1):
@@ -46,7 +49,9 @@ def main(argv: list[str] | None = None) -> int:
                     if note_id in seen:
                         continue
                     text = note.get("text")
-                    codes = search_codes(connection, text if isinstance(text, str) else "", limit=3)
+                    codes = search_codes(
+                        connection, text if isinstance(text, str) else "", limit=3, mode=args.mode, encoder=encoder
+                    )
                     destination.write(json.dumps({"id": note_id, "codes": codes}) + "\n")
                     destination.flush()
                     seen.add(note_id)

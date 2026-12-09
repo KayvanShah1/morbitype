@@ -87,3 +87,19 @@
 - **Options** Retain parallel sums, round BM25 scores before sorting, or use serial aggregation to preserve stable order.
 - **Evidence** Eight threads caused `dev-060` to alternate between tied candidates across runs. One thread reproduced all 60 candidate lists and scorer predictions for each snapshot. Title-only scored 16.7/75 and enriched scored 35.0/75. Enriched recall@10/20/50 was 71.7%/80.0%/86.7%, with complete valid predictions. The comparison became possible after disconnecting the active DBCode connection in VS Code. Enrichment improved 21 top-three misses and regressed three hits.
 - **Revisit** Use the 18 remaining enriched ranking misses and eight retrieval misses to guide the next milestone. Recheck deterministic ordering if retrieval parallelism changes.
+
+## 2026-12-09 23:37 IST — Run revision-pinned E5 through native OpenVINO
+
+- **Commit reference** `2c964f8` is the parent of the implementation increment carrying this entry.
+- **Decision** Use the official multilingual E5 Small OpenVINO files at revision `614241f622f53c4eeff9890bdc4f31cfecc418b3`. Verify file SHA-256 values, tokenize locally, apply query/passage prefixes, masked mean pooling and L2 normalization. Store 384-dimensional vectors and a corpus/model manifest in DuckDB.
+- **Options** Export through PyTorch/Optimum or load the already published OpenVINO model with the native tokenizer.
+- **Evidence** CPU inference produced unit-length 384-dimensional vectors and a 0.9003 cosine for the synthetic pair Cholera/Cólera. The 18,375 title vectors were generated in batches. Resume reused those saved vectors after correcting a DuckDB 2.0 lambda syntax failure in validation.
+- **Revisit** The optional NPU probe rejected FP32 precision. Keep CPU as the supported path until a separate precision-compatible NPU experiment is justified.
+
+## 2026-12-09 23:37 IST — Compare equal-weight lexical and semantic ranks
+
+- **Commit reference** Same increment, parent `2c964f8`.
+- **Decision** Use exact DuckDB cosine and RRF with equal weights, k=60 and 50 candidates from each retriever. Reuse clinical query preparation and retain explicit retrieval mode switches and lexical fallback.
+- **Options** Semantic-only retrieval, direct score mixing, or reciprocal rank fusion over the two ordered code lists.
+- **Evidence** Initial title-only scores were 16.7/75 lexical, 15.4 semantic and 20.0 hybrid. Hybrid recall@50 reached 75.0%. Enriched embeddings and the Docker model build were still in progress when this decision was recorded.
+- **Revisit** Select deployment defaults after the enriched comparison, including recovered lexical misses and regressed correct predictions.

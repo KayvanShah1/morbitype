@@ -93,3 +93,59 @@ def test_cli_refuses_output_hard_link_to_input(artifact, tmp_path):
     with pytest.raises(SystemExit, match="2"):
         main([str(source), str(output), "--db", str(artifact)])
     assert output.read_text(encoding="utf-8") == '{"id":"one","text":"note"}\n'
+
+
+def test_embedding_resume_compatibility_and_native_cosine(indexed, monkeypatch, tmp_path):
+    import numpy as np
+
+    from morbitype.embeddings import build_embeddings, validate_embeddings
+
+    encoded_texts = []
+
+    class Encoder:
+        def __init__(self, directory):
+            pass
+
+        def encode(self, texts, *, passage=False):
+            encoded_texts.extend(texts)
+            vectors = np.zeros((len(texts), 384), dtype=np.float32)
+            vectors[:, 0] = 1
+            return vectors
+
+    monkeypatch.setattr("morbitype.embeddings.E5Encoder", Encoder)
+    with duckdb.connect(str(indexed)) as connection:
+        build_embeddings(connection, tmp_path, batch_size=2)
+        assert len(encoded_texts) == 3
+        build_embeddings(connection, tmp_path)
+        assert len(encoded_texts) == 3
+        connection.execute("UPDATE embedding_manifest SET complete = false")
+        connection.execute("DELETE FROM embeddings WHERE code = 'ZZ01'")
+        build_embeddings(connection, tmp_path)
+        assert len(encoded_texts) == 4
+        validate_embeddings(connection)
+    with open_index(indexed) as connection:
+        assert search_codes(connection, "note", 3, mode="semantic", encoder=Encoder(tmp_path)) == [
+            "QA00",
+            "ZZ01",
+            "ZZ02",
+        ]
+    with duckdb.connect(str(indexed)) as connection:
+        connection.execute("UPDATE search_documents SET search_text = 'Changed' WHERE code = 'ZZ01'")
+        with pytest.raises(ValueError, match="corpus"):
+            validate_embeddings(connection)
+
+
+def test_hybrid_fusion_and_inference_fallback(indexed):
+    from morbitype.retrieval import fuse_rankings
+
+    assert fuse_rankings(["ZZ01", "ZZ02", "ZZ02"], ["ZZ02", "QA00"], 3) == ["ZZ02", "ZZ01", "QA00"]
+
+    class FailingEncoder:
+        def encode(self, texts):
+            raise RuntimeError("Model unavailable")
+
+    encoder = FailingEncoder()
+    with open_index(indexed) as connection:
+        lexical = search_codes(connection, "Type 2 sample disorder", 3)
+        assert search_codes(connection, "Type 2 sample disorder", 3, mode="hybrid", encoder=encoder) == lexical
+        assert encoder.failed

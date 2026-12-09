@@ -69,6 +69,7 @@ class CommonSettings(BaseProjectSettings):
     log_dir: Path = Field(default=project_root / "logs")
     data_dir: Path = Field(default=project_root / "data", description="Directory for shared data files")
     artifacts_dir: Path = Field(default_factory=lambda fields: fields["project_root"] / "artifacts")
+    model_dir: Path = Field(default_factory=lambda fields: fields["artifacts_dir"] / "models" / "multilingual-e5-small")
 
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
 
