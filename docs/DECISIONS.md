@@ -111,3 +111,19 @@
 - **Options** Switch the default globally to hybrid, choose a corpus-dependent default, or preserve explicit mode selection after evaluating both corpora.
 - **Evidence** Scores on the enriched corpus were 35.0/75 lexical, 17.9 semantic and 34.6 hybrid. Semantic recovered three of the eight lexical top-50 misses, and fusion kept those three but lost four other top-50 hits. Fusion added five top-three hits and lost six. Title-only hybrid scored 20.0/75. A clean no-cache Docker build at `38dc9cd` packaged model files and vectors, ran offline and reproduced the title scores. The final working-tree Docker build passed all three modes offline with complete coverage and reproduced semantic 15.4/75 and hybrid 20.0/75.
 - **Revisit** Address specificity and ranking with the recorded candidate lists before changing fusion weights or adding another model.
+
+## 2026-12-10 00:25 IST - Preserve lexical candidates before clinical ranking
+
+- **Commit reference** Parent `131de18`, implementation commit carrying this entry.
+- **Decision** Keep typed retrieval evidence, separate retrieval/fusion/orchestration, and offer a union of the first 50 lexical and first 20 semantic candidates. Retain weighted RRF and use title 1:1 / enriched 3:1 as automatic local fallback.
+- **Options** Equal-weight RRF alone, two lexical-dominant weights (2:1 and 3:1), or lexical-preserving union before clinical selection.
+- **Evidence** All 360 historical candidate lists matched exactly after refactoring. Across all 60 dev notes, enriched scores were 35.0 lexical, 34.6 RRF 1:1, 38.3 RRF 2:1 and 38.7 RRF 3:1. Union pool recall reached 91.7% while preserving every lexical top-50 hit. Title 1:1 remained the strongest tested local title score at 20.0. The 38-test suite passed.
+- **Revisit** This is a small exploratory dev comparison. Revisit the chosen weights on independently labeled data, without expanding tuning on the same 60 notes.
+
+## 2026-12-10 00:25 IST - Bound one clinical ranking request per note
+
+- **Commit reference** Same implementation commit, parent `131de18`.
+- **Decision** Use direct OpenAI/Anthropic SDKs at fixed allowed endpoints, candidate-restricted structured outputs and one $0.90 run ledger. Reserve UTF-8 byte upper bounds plus framing and capped output before requests. Keep unknown-usage reservations, zero retries and local fallback. Preserve up to three supported codes without automatically filling a valid short clinical answer.
+- **Options** LLM-first coding, framework/tool loops, or a single clinical request grounded in a preserved candidate pool.
+- **Evidence** Official docs list GPT-6 Luna and Claude Haiku 5.5 as active at $0.10/$0.50 per million input/output tokens for these short prompts. Account access is not verified without grading-provider keys. The user's Groq credential authenticated and GPT-OSS 120B answered one synthetic structured request correctly, using 576 input and 61 output tokens. Existing vehicle-project settings and client usage informed the explicit Groq development option. The Groq card lists $0.33/$0.71; its account limit is 8,000 tokens/minute, so a 12-note balanced comparison is paced. All 120 existing dev contexts fit the input cap after removing repeated JSON field names; this is a mocked transport-size check, not an accuracy evaluation.
+- **Revisit** Complete hosted comparisons and verify actual OpenAI/Anthropic account access and proxy execution before submission. Docker image testing is deferred by explicit user instruction.

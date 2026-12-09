@@ -1,0 +1,21 @@
+{% set metadata -%}
+WITH requested AS (SELECT unnest(?::VARCHAR[]) AS code)
+SELECT c.code, c.title, c.leaf, c.residual, c.depth,
+       (c.residual AND ends_with(c.code, 'Z')) AS unspecified,
+       e.definition, e.long_definition, e.coding_note,
+       (SELECT list(struct_pack(kind := t.kind, label := t.label) ORDER BY t.kind, t.label)
+        FROM who_terms t WHERE t.entity_uri = c.uri AND NOT t.deprecated
+          AND t.kind IN ('inclusion', 'exclusion', 'synonym', 'indexTerm')) AS terms,
+       (SELECT list(struct_pack(code := p.code, title := coalesce(p.title, pe.title), uri := h.parent_uri)
+                    ORDER BY h.parent_uri)
+        FROM hierarchy h
+        LEFT JOIN categories p ON p.uri = h.parent_uri
+        LEFT JOIN who_entities pe ON pe.uri = h.parent_uri
+        WHERE h.child_uri = c.uri) AS parents,
+       (SELECT list(struct_pack(code := ch.code, title := ch.title) ORDER BY ch.code)
+        FROM hierarchy h JOIN categories ch ON ch.uri = h.child_uri
+        WHERE h.parent_uri = c.uri) AS children
+FROM requested JOIN categories c USING (code)
+LEFT JOIN who_entities e ON e.uri = c.uri
+ORDER BY c.code;
+{%- endset %}

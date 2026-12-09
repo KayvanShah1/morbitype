@@ -1,6 +1,16 @@
 # Morbitype architecture
 
-Updated 2026-12-09 after CPU embedding generation and semantic/hybrid evaluation. The [brief](../BRIEF.md), [scorer](../../scripts/score.py) and [DuckDB selection](duckdb.md) govern the implementation.
+Updated 2026-12-10 during clinical reranking implementation. The [brief](../BRIEF.md), [scorer](../../scripts/score.py) and [DuckDB selection](duckdb.md) govern the implementation.
+
+## Current clinical ranking increment
+
+`cli.py` owns argument parsing and incremental JSONL. `prediction.py` orchestrates retrieval, candidate context and optional clinical ranking. Retrieval returns typed candidates with lexical/cosine scores and ranks. Separate functions perform lexical search, semantic search, weighted RRF and candidate union. Union preserves 50 lexical candidates and supplements the first 20 semantic hits, carrying both ranks and fusion scores into the prompt.
+
+`ranking.py` fetches available metadata in one bound DuckDB query and uses a packaged prompt and candidate-restricted structured schema. The original note is retained. Metadata is compacted into rows with explicit column names to fit the conservative input bound. Hosted ranking can return fewer than three supported codes. Invalid responses fall back completely rather than adding unsupported diagnoses.
+
+The automatic runtime uses OpenAI GPT-6 Luna or Anthropic Haiku 5.5, direct SDKs and fixed API endpoints. A single run-level ledger caps conservative reservations at $0.90, allows at most 256 output tokens, uses ten-second request timeouts with zero retries, and stops hosted calls before a 55-minute deadline. Unknown usage retains its reservation. Model loading stays local. No-key fallback uses title RRF 1:1 or enriched RRF 3:1, with lexical fallback if the encoder is unavailable.
+
+Groq GPT-OSS 120B is an explicit development evaluator option. It uses the existing OpenAI SDK and `GROQ__API_KEYS` settings convention, without adding agent frameworks or route pools. Compose forwards only grading keys and HTTPS_PROXY, and permits proxy networking. Image tests are deferred for this increment at the user's request. [Clinical ranking report](clinical-ranking.md)
 
 ## Problem and contract
 
@@ -40,7 +50,7 @@ The baseline searches explicit diagnosis or impression text when available, then
 
 One DuckDB thread keeps BM25 sums stable across candidate limits. The existing title-only and enriched snapshots scored 16.7/75 and 35.0/75 respectively, with all dev IDs covered. The evaluator exports top-50 ranks and failure stages for each note without copying clinical text.
 
-Multilingual E5 Small now runs locally through OpenVINO CPU. The model revision and file hashes are fixed in `embeddings.py`. Corpus encoding uses the materialized search snapshot, `passage: ` prefixes, masked mean pooling and L2 normalization. Query encoding uses the shared clinical query preparation and `query: ` prefixes.
+Multilingual E5 Small now runs locally through OpenVINO CPU. The model revision and file hashes are fixed in `encoder.py`. Corpus encoding uses the materialized search snapshot, `passage: ` prefixes, masked mean pooling and L2 normalization. Query encoding uses the shared clinical query preparation and `query: ` prefixes.
 
 `embeddings` stores one `FLOAT[384]` per code. `embedding_manifest` records the model/tokenizer revision and hashes, pooling, prefixes, precision, maximum length and corpus fingerprint. Batch inserts support resume. A completed compatible corpus is reused, while a changed corpus requires explicit regeneration. Semantic retrieval uses native `array_cosine_similarity` and hybrid retrieval sums equal reciprocal ranks with k=60 from the first 50 lexical and semantic candidates. [Embedding SQL](../../src/morbitype/sql/embeddings.sql.jinja)
 

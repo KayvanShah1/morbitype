@@ -561,3 +561,5 @@ Timebox a small comparison, not a full ablation study. Use the same frozen corpu
 - [FAISS indexes](https://github.com/facebookresearch/faiss/wiki/Faiss-indexes) and [metric types and distances](https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances).
 
 Windows and Linux Docker runs verified offline FTS, OpenVINO CPU inference and native exact cosine. The Docker build packages revision-pinned model files and title-only vectors. See the current [lexical results](plan.md#lexical-baseline-results) and [semantic/hybrid results](plan.md#building-and-evaluating-embeddings).
+
+The clinical ranking increment preserves the existing snapshots and vectors. Typed candidates retain BM25 and native cosine scores/ranks. Weighted RRF remains available alongside a lexical-preserving union. Candidate definitions, terms, hierarchy and specificity flags are fetched in one bound query from the existing schema. [Current implementation and measurements](clinical-ranking.md)

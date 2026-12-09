@@ -1,26 +1,22 @@
 # Morbitype
 
-Morbitype proposes up to three ICD-11 MMS 2026-01 codes per outpatient note. The offline baseline queries DuckDB FTS and writes predictions incrementally.
-
-Place the input JSONL at `in/notes.jsonl`, then run:
+Morbitype proposes up to three ICD-11 MMS 2026-01 codes per outpatient note and writes JSONL incrementally.
 
 ```sh
 docker compose run coder /in/notes.jsonl /out/predictions.jsonl
 ```
 
-The image builds title-only lexical and semantic indexes and packages E5 model files for offline CPU inference. Lexical mode remains the default. For a local run:
+The image builds the title-only DuckDB FTS/vector artifact and packages E5 Small for offline CPU inference. With `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, the exact command uses a single structured clinical ranking request per note through `HTTPS_PROXY`. Missing keys, provider failures and budget limits retain local predictions. Use `--ranker off` for explicit offline execution. Docker image testing of the current milestone is deferred at the user's request.
 
 ```sh
 uv sync --locked --all-packages
-uv run --locked data-integration --db artifacts/title-only.duckdb init
-uv run --locked data-integration --db artifacts/title-only.duckdb index --install-fts
-uv run --locked morbitype --db artifacts/title-only.duckdb in/notes.jsonl out/predictions.jsonl
+uv run --locked morbitype --db artifacts/title-only.duckdb --ranker off in/notes.jsonl out/predictions.jsonl
 ```
 
-The title-only dev baseline scored **16.7/75** with 20.0% top-1, 26.7% top-3, and all 60 notes covered. Candidate recall at 10, 20, and 50 was 48.3%, 58.3%, and 66.7%. The clean-clone Docker run also passed three synthetic checks for assessment priority, transcript handling, and empty-input fallback. [Evaluation commands and results](docs/discussions/plan.md#lexical-baseline-results)
+The strongest verified local title-only configuration scored **20.0/75** on all 60 dev notes. The original lexical baseline remains available through `--mode lexical --ranker off` at **16.7/75**. Local enriched RRF at 3:1 scored **38.7/75**. The enriched artifact is not included in the clean-clone image. These are development measurements, not a measured hidden score.
 
-Using the existing WHO-enriched snapshot raised the dev score to **35.0/75**, with 41.7% top-1, 56.7% top-3, and 86.7% recall@50. This snapshot remains local. Docker uses the reproducible title-only build.
+Groq GPT-OSS is development-only and requires an explicit evaluation option. [Clinical ranking, costs and evaluation](docs/discussions/clinical-ranking.md) records hosted results separately from the submission artifact. Six independently reviewed synthetic cases cover specificity, negation, Spanish, uncertainty and unrelated history; they provide narrow smoke coverage.
 
-Build local vectors with `uv run --locked python -m morbitype.embeddings --download --db artifacts/title-only.duckdb`, then select `--mode semantic` or `--mode hybrid` on the prediction CLI. Title-only hybrid scored **20.0/75**. Enriched hybrid scored **34.6/75**, recovering three of eight lexical retrieval misses while regressing six top-three hits. [Mode comparison and model details](docs/discussions/plan.md#building-and-evaluating-embeddings)
+The additional local metadata comes from versioned WHO MMS API responses. Model files are revision-pinned multilingual E5 Small under its MIT license. A genuine tooling error caught during this phase was marking embedding manifests complete before validating vectors; validation now precedes completion, with a regression check.
 
-The optional WHO-enriched snapshot can be built separately. [Data integration guide](data_integration/README.md) · [Architecture](docs/discussions/architecture.md) · [Decision log](docs/DECISIONS.md)
+[Setup and ingestion](data_integration/README.md) | [Architecture](docs/discussions/architecture.md) | [Decision log](docs/DECISIONS.md)

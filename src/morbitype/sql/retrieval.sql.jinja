@@ -20,7 +20,7 @@ WITH scored AS MATERIALIZED (
     FROM search_documents s
     JOIN categories c USING (code)
 )
-SELECT code FROM scored
+SELECT code, score FROM scored
 WHERE score IS NOT NULL
 ORDER BY score DESC, code
 LIMIT ?;

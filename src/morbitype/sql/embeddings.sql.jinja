@@ -53,8 +53,12 @@ WHERE NOT list_has_any(list_transform(vector, lambda x: x IS NULL OR NOT isfinit
 {%- endset %}
 
 {% set semantic -%}
-SELECT e.code
+SELECT e.code, array_cosine_similarity(e.vector, ?::FLOAT[384]) AS score
 FROM embeddings e JOIN categories c USING (code)
-ORDER BY array_cosine_similarity(e.vector, ?::FLOAT[384]) DESC, e.code
+ORDER BY score DESC, e.code
 LIMIT ?;
+{%- endset %}
+
+{% set vector_count -%}
+SELECT count(*) FROM embeddings;
 {%- endset %}

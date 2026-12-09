@@ -103,6 +103,8 @@ def test_embedding_resume_compatibility_and_native_cosine(indexed, monkeypatch, 
     encoded_texts = []
 
     class Encoder:
+        failed = False
+
         def __init__(self, directory):
             pass
 
@@ -141,6 +143,8 @@ def test_hybrid_fusion_and_inference_fallback(indexed):
     assert fuse_rankings(["ZZ01", "ZZ02", "ZZ02"], ["ZZ02", "QA00"], 3) == ["ZZ02", "ZZ01", "QA00"]
 
     class FailingEncoder:
+        failed = False
+
         def encode(self, texts):
             raise RuntimeError("Model unavailable")
 
@@ -149,3 +153,98 @@ def test_hybrid_fusion_and_inference_fallback(indexed):
         lexical = search_codes(connection, "Type 2 sample disorder", 3)
         assert search_codes(connection, "Type 2 sample disorder", 3, mode="hybrid", encoder=encoder) == lexical
         assert encoder.failed
+
+
+def test_empty_semantic_results_use_lexical_and_blank_union_uses_fallback(indexed, monkeypatch):
+    monkeypatch.setattr("morbitype.retrieval.semantic_search", lambda *args: [])
+    with open_index(indexed) as connection:
+        assert search_codes(connection, "type 2 sample disorder", 3, mode="semantic") == search_codes(
+            connection, "type 2 sample disorder", 3
+        )
+        assert search_codes(connection, "", 3, mode="union") == ["QA00"]
+
+
+def test_typed_ranks_weighted_fusion_and_union_preserve_lexical_pool():
+    from morbitype.retrieval import Candidate, fuse_candidates, union_candidates
+
+    lexical = [Candidate(f"L{i}", lexical_rank=i + 1, lexical_score=50 - i) for i in range(50)]
+    semantic = [Candidate("L49", semantic_rank=1, semantic_score=0.99)] + [
+        Candidate(f"S{i}", semantic_rank=i + 2, semantic_score=0.9) for i in range(49)
+    ]
+    pool = union_candidates(lexical, semantic)
+    assert [candidate.code for candidate in pool[:50]] == [candidate.code for candidate in lexical]
+    assert len(pool) == 69 and len({candidate.code for candidate in pool}) == 69
+    assert pool[49].semantic_rank == 1 and pool[49].lexical_rank == 50
+    assert pool[49].fusion_score is not None
+    assert fuse_candidates(lexical, semantic, 3)[0].code == "L49"
+    assert fuse_candidates(lexical, semantic, 3, lexical_weight=3)[0].code == "L0"
+    with pytest.raises(ValueError):
+        fuse_candidates(lexical, semantic, 3, lexical_weight=float("nan"))
+
+
+def test_invalid_generated_vector_does_not_mark_complete(indexed, monkeypatch, tmp_path):
+    import numpy as np
+
+    from morbitype.embeddings import build_embeddings
+
+    class InvalidEncoder:
+        def __init__(self, directory):
+            pass
+
+        def encode(self, texts, *, passage=False):
+            return np.zeros((len(texts), 384), dtype=np.float32)
+
+    monkeypatch.setattr("morbitype.embeddings.E5Encoder", InvalidEncoder)
+    with duckdb.connect(str(indexed)) as connection:
+        with pytest.raises(ValueError, match="invalid"):
+            build_embeddings(connection, tmp_path)
+        assert connection.execute("SELECT complete FROM embedding_manifest").fetchone() == (False,)
+
+
+def test_batched_candidate_metadata_contains_available_fields(indexed):
+    from morbitype.ranking import candidate_context
+    from morbitype.retrieval import Candidate
+
+    with open_index(indexed) as connection:
+        context = candidate_context(connection, [Candidate("ZZ02", lexical_rank=1), Candidate("ZZ01", semantic_rank=2)])
+        assert [item["code"] for item in context] == ["ZZ02", "ZZ01"]
+        assert context[0]["lexical_rank"] == 1 and context[1]["semantic_rank"] == 2
+        assert "definition" not in context[0]  # Title-only artifact does not invent metadata.
+
+
+def test_predictor_api_failure_preserves_local_predictions(indexed, tmp_path, monkeypatch):
+    from morbitype.prediction import Predictor
+    from morbitype.settings import RankerSettings
+
+    with open_index(indexed) as connection:
+        predictor = Predictor(connection, tmp_path, RankerSettings(_env_file=None), mode="lexical", ranker="off")
+        expected = predictor.predict("Type 2 sample disorder").codes
+        predictor.ranker.disabled_reason = None
+        monkeypatch.setattr(predictor.ranker, "rank", lambda note, candidates: (None, "api_or_response_error"))
+        actual = predictor.predict("Type 2 sample disorder")
+        assert actual.codes == expected and actual.ranking_status == "api_or_response_error"
+        predictor.close()
+
+
+def test_auto_failure_preserves_configured_semantic_weight(indexed, tmp_path, monkeypatch):
+    from morbitype.prediction import Predictor
+    from morbitype.retrieval import Candidate, fuse_candidates, union_candidates
+    from morbitype.settings import RankerSettings
+
+    lexical = [Candidate("ZZ02", lexical_rank=1), Candidate("ZZ01", lexical_rank=2)]
+    semantic = [Candidate("QA00", semantic_rank=1), Candidate("ZZ01", semantic_rank=2)]
+
+    def retrieve(connection, text, limit, *, mode, encoder, lexical_weight, semantic_weight):
+        if mode == "union":
+            return union_candidates(lexical, semantic)
+        return fuse_candidates(lexical, semantic, limit, lexical_weight=lexical_weight, semantic_weight=semantic_weight)
+
+    monkeypatch.setattr("morbitype.prediction.retrieve_candidates", retrieve)
+    monkeypatch.setattr("morbitype.prediction.load_encoder", lambda *args: None)
+    with open_index(indexed) as connection:
+        predictor = Predictor(connection, tmp_path, RankerSettings(_env_file=None), ranker="off", semantic_weight=0)
+        expected = predictor.predict("Type 2 sample disorder").codes
+        predictor.ranker.disabled_reason = None
+        monkeypatch.setattr(predictor.ranker, "rank", lambda *args: (None, "api_or_response_error"))
+        assert predictor.predict("Type 2 sample disorder").codes == expected
+        predictor.close()

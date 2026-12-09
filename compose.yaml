@@ -3,7 +3,10 @@ services:
     build: .
     cpus: 8
     mem_limit: 16g
-    network_mode: none
+    environment:
+      - OPENAI_API_KEY
+      - ANTHROPIC_API_KEY
+      - HTTPS_PROXY
     volumes:
       - ./in:/in:ro
       - ./out:/out

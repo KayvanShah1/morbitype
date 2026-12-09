@@ -74,4 +74,4 @@ DuckDB 2.0 is the selected persistent knowledge base. Start with FTS and native 
 
 ## Current milestone
 
-Extend the verified lexical baseline with pinned multilingual E5 Small OpenVINO CPU embeddings, native DuckDB exact cosine and equal-weight RRF. Compare lexical, semantic and hybrid retrieval before choosing a default. Keep lexical fallback and offline Docker packaging reproducible. Follow the [plan](docs/discussions/plan.md) for acceptance gates.
+Preserve the verified retrieval implementations and extend them with clinical reranking. Use a lexical-preserving candidate union for the LLM context and the strongest measured local RRF configuration for fallback. Runtime auto-selection permits OpenAI/Anthropic only. Groq GPT-OSS is available through an explicit development evaluation option. Keep direct SDK calls, bounded run-level cost/time, candidate validation and incremental JSONL. The user deferred Docker image testing for this milestone; clean-clone image verification remains a submission requirement. See the [clinical ranking report](docs/discussions/clinical-ranking.md).

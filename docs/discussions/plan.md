@@ -47,9 +47,9 @@ Final verification passed all 17 tests, relevant Ruff checks, documentation link
 A clean clone at `d4fd0d3` passed `docker compose build --no-cache coder` and the assessment command `docker compose run coder /in/notes.jsonl /out/predictions.jsonl`. With container networking disabled and no keys, it emitted 63 valid predictions covering the dev set and three synthetic smoke cases. The official Docker dev score matched the local score.
 
 ```bash
-uv run --locked morbitype --db artifacts/title-only.duckdb data/dev_notes.jsonl out/predictions.jsonl
+uv run --locked morbitype --db artifacts/title-only.duckdb --mode lexical --ranker off data/dev_notes.jsonl out/predictions.jsonl
 uv run --locked python scripts/score.py --gold data/dev_notes.jsonl --pred out/predictions.jsonl --mms data/mms-2026-01.json --per-note out/per_note.jsonl
-uv run --locked python scripts/evaluate_lexical.py --db artifacts/title-only.duckdb --gold data/dev_notes.jsonl --per-note out/title-candidates.jsonl
+uv run --locked python scripts/evaluate_retrieval.py --db artifacts/title-only.duckdb --gold data/dev_notes.jsonl --per-note out/title-candidates.jsonl
 ```
 
 The optional per-note report contains the note ID, style, accepted codes, ordered candidates, first gold rank, and failure stage. It omits note text. A `ranking` miss has gold at ranks 4–50, while a `retrieval` miss has no gold in the first 50.
@@ -84,8 +84,8 @@ The implementation extends `embeddings.py`, `retrieval.py`, the existing predict
 uv sync --locked --all-packages
 uv run --locked python -m morbitype.embeddings --download --db artifacts/title-only.duckdb
 uv run --locked python -m morbitype.embeddings --db artifacts/icd11.duckdb
-uv run --locked morbitype --db artifacts/icd11.duckdb --mode hybrid in/notes.jsonl out/hybrid.jsonl
-uv run --locked python scripts/evaluate_lexical.py --db artifacts/icd11.duckdb --mode hybrid --gold data/dev_notes.jsonl --per-note out/hybrid-candidates.jsonl --predictions out/hybrid.jsonl
+uv run --locked morbitype --db artifacts/icd11.duckdb --mode hybrid --ranker off in/notes.jsonl out/hybrid.jsonl
+uv run --locked python scripts/evaluate_retrieval.py --db artifacts/icd11.duckdb --mode hybrid --gold data/dev_notes.jsonl --per-note out/hybrid-candidates.jsonl --predictions out/hybrid.jsonl
 uv run --locked python scripts/score.py --gold data/dev_notes.jsonl --pred out/hybrid.jsonl --mms data/mms-2026-01.json
 ```
 
@@ -102,7 +102,7 @@ Model files come from [multilingual E5 Small](https://huggingface.co/intfloat/mu
 | Enriched | Semantic | 17.9 | 20.0% | 31.7% | 46.7% | 55.0% | 65.0% |
 | Enriched | Hybrid | 34.6 | 41.7% | 55.0% | 68.3% | 75.0% | 85.0% |
 
-All six runs cover all 60 IDs with zero invalid codes. Lexical remains the default because enriched lexical exceeds the initial equal-weight hybrid score. The new modes are explicit options.
+All six runs cover all 60 IDs with zero invalid codes. At that milestone lexical remained the default because enriched lexical exceeded equal-weight hybrid. The clinical-ranking increment below records the newer weighted comparison and automatic fallback defaults.
 
 | Corpus | Mode | Warm p50 / p95 milliseconds |
 |---|---|---:|
@@ -136,16 +136,17 @@ The final working-tree Docker build also passed after semantic-only execution wa
 
 Final local verification passed all 20 tests, relevant Ruff checks and 69 local documentation links. All 360 per-note evaluation rows matched official scorer outputs and contained unique valid codes. Repository-wide Ruff continues to flag the supplied scorer's original FURB122 and formatting issues.
 
-## P1 — Optional LLM ranking
+## P1 - Clinical ranking
 
-[Clinical ranking diagram](diagrams/clinical-ranking.svg) · [Fallback diagram](diagrams/fallback-workflow.svg)
+- [x] Preserve historical retrieval rankings, expose typed scores/ranks and configurable RRF weights, and add lexical-preserving candidate union.
+- [x] Separate CLI processing from orchestration, runtime encoding from build operations, and validate vectors before marking a manifest complete.
+- [x] Add batched candidate metadata, original-note clinical reasoning prompt, candidate-restricted structured output and deterministic local fallback.
+- [x] Verify published allowed model IDs/prices and implement direct SDK calls, proxy support, a conservative $0.90 run budget and bounded requests.
+- [x] Compare local retrieval on all 60 dev notes and choose measured fallback defaults.
+- [ ] Complete paced Groq development comparison and six independent synthetic cases. Account-level OpenAI/Anthropic access remains unverified without their keys.
+- [ ] Complete final checks and record hosted metrics. Docker image testing is deferred by the user for this milestone.
 
-- [ ] Select actual available inexpensive allowed model with verified token pricing; use direct SDK and structured output. Local development may use Groq/Gemini on appropriate data only; grading config must reject non-allowed endpoints.
-- [ ] Compute local prediction first. Pass note and compact candidate metadata; select evidence-supported diagnosis, distinguish negation/history/uncertainty, specificity and residual codes. Validate against candidate set and authoritative allowlist; fill valid missing slots from local rank.
-- [ ] Track actual usage and conservative pre-call estimate, reserve time/cost for remaining notes. Bound requests/timeouts/output/retries. Fall back on missing key, malformed output, API refusal, budget or deadline guard. No raw note logging.
-- [ ] Compare official score with local-only path. Add query refinement or hierarchy lookup only for observed recall/specificity failures. Dedicated cross-encoder is optional, not a prerequisite.
-
-Proposed files: src/morbitype/llm.py, ranking.py, pipeline.py, settings.py; tests/test_llm.py and test_budget.py. If deadline is tight, submit local-only solution rather than a broken LLM path.
+Implementation and actual results are maintained in the [clinical ranking report](clinical-ranking.md). Groq results are development-only. The clean-clone artifact remains title-only.
 
 ## P0 — Evaluation and submission
 
