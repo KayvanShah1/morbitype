@@ -192,9 +192,7 @@ def test_development_keys_rotate_between_requests_with_one_shared_budget(monkeyp
 
 
 def test_invalid_development_proxy_preserves_fallback(monkeypatch):
-    monkeypatch.setattr(
-        "morbitype.ranking.client.openai.OpenAI", Mock(side_effect=httpx.InvalidURL("invalid proxy"))
-    )
+    monkeypatch.setattr("morbitype.ranking.client.openai.OpenAI", Mock(side_effect=httpx.InvalidURL("invalid proxy")))
     ranker = ClinicalRanker(
         RankerSettings(_env_file=None), development=GroqSettings(api_keys=["synthetic-groq-key"])
     )

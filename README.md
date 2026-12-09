@@ -6,7 +6,7 @@ Morbitype proposes up to three ICD-11 MMS 2026-01 codes per outpatient note and 
 docker compose run coder /in/notes.jsonl /out/predictions.jsonl
 ```
 
-The image builds DuckDB FTS/vectors and packages E5 Small for offline CPU inference. An optional cached WHO archive can enrich the build; otherwise it uses the supplied titles. With `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, the exact command uses a single structured clinical ranking request per note through `HTTPS_PROXY`. Missing keys, provider failures and budget limits retain local predictions. Use `--ranker off` for explicit offline execution. Docker image testing of the current milestone is deferred at the user's request.
+The image builds DuckDB FTS/vectors and packages E5 Small for offline CPU inference. An optional cached WHO archive can enrich the build; otherwise it uses the supplied titles. With `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, the exact command uses a single structured clinical ranking request per note through `HTTPS_PROXY`. Missing keys, provider failures and budget limits retain local predictions. Use `--ranker off` for explicit offline execution. Final clean-clone Docker testing is pending.
 
 ```sh
 uv sync --locked --all-packages

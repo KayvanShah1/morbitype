@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
             elif args.command == "import":
                 import_snapshot(connection, args.archive)
             result = coverage(connection)
-    except (OSError, KeyError, TypeError, ValueError, duckdb.Error, WHOError) as error:
+    except (OSError, EOFError, KeyError, TypeError, ValueError, duckdb.Error, WHOError) as error:
         logger.error("%s", error, extra=operation.completed_extra())
         return 1
     logger.info("Knowledge base operation complete", extra=operation.completed_extra())

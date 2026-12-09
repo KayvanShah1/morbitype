@@ -50,7 +50,8 @@ def prepare_prompt(note: str, context: list[dict], schema: dict, max_input_bytes
                 item = {
                     key: value
                     for key, value in item.items()
-                    if key in {"code", "title", "uri", "leaf", "residual", "unspecified", "lexical_rank", "semantic_rank"}
+                    if key
+                    in {"code", "title", "uri", "leaf", "residual", "unspecified", "lexical_rank", "semantic_rank"}
                 }
                 compact.append(item)
                 continue

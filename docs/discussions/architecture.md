@@ -1,16 +1,16 @@
 # Morbitype architecture
 
-Updated 2026-12-10 during clinical reranking implementation. The [brief](../BRIEF.md), [scorer](../../scripts/score.py) and [DuckDB selection](duckdb.md) govern the implementation.
+Updated 2026-12-10 during finalization refactoring (runtime verification pending). The [brief](../BRIEF.md), [scorer](../../scripts/score.py) and [DuckDB selection](duckdb.md) govern the implementation.
 
-## Current clinical ranking increment
+## Current clinical ranking and finalization increment
 
-`cli.py` owns argument parsing and incremental JSONL. `prediction.py` orchestrates retrieval, candidate context and optional clinical ranking. Retrieval returns typed candidates with lexical/cosine scores and ranks. Separate functions perform lexical search, semantic search, weighted RRF and candidate union. Union preserves 50 lexical candidates and supplements the first 20 semantic hits, carrying both ranks and fusion scores into the prompt.
+`cli.py` owns argument parsing and incremental JSONL. `prediction.py` orchestrates retrieval, candidate context and optional clinical ranking. Retrieval returns typed candidates with lexical/cosine scores and ranks. The `retrieval/search.py` and `retrieval/fusion.py` modules perform search and rank fusion. Automatic hosted ranking and local fallback reuse a single retrieval result. Union preserves 50 lexical candidates and supplements the first 20 semantic hits, carrying both ranks and fusion scores into the prompt.
 
-`ranking.py` fetches available metadata in one bound DuckDB query and uses a packaged prompt and candidate-restricted structured schema. The original note is retained. Metadata is compacted into rows with explicit column names to fit the conservative input bound. Hosted ranking can return fewer than three supported codes. Invalid responses fall back completely rather than adding unsupported diagnoses.
+`ranking/context.py` fetches available metadata in one bound DuckDB query and builds the compact prompt. `ranking/client.py` manages the hosted SDK, structured schema, key rotation and shared budget. Candidate codes, titles and URIs are retained. The original note is retained. Metadata is compacted into rows with explicit column names to fit the conservative input bound. Hosted ranking can return fewer than three supported codes. Invalid responses fall back completely rather than adding unsupported diagnoses.
 
 The automatic runtime uses OpenAI GPT-6 Luna or Anthropic Haiku 5.5, direct SDKs and fixed API endpoints. A single run-level ledger caps conservative reservations at $0.90, allows at most 256 output tokens, uses ten-second request timeouts with zero retries, and stops hosted calls before a 55-minute deadline. Unknown usage retains its reservation. Model loading stays local. No-key fallback uses title RRF 1:1 or enriched RRF 3:1, with lexical fallback if the encoder is unavailable.
 
-Groq GPT-OSS 120B is an explicit development evaluator option. It uses the existing OpenAI SDK and `GROQ__API_KEYS` settings convention, without adding agent frameworks or route pools. Compose forwards only grading keys and HTTPS_PROXY, and permits proxy networking. Image tests are deferred for this increment at the user's request. [Clinical ranking report](clinical-ranking.md)
+Groq GPT-OSS 120B is an explicit development evaluator option. It uses the existing OpenAI SDK and `GROQ__API_KEYS` settings convention, without adding agent frameworks or route pools. Compose forwards only grading keys and HTTPS_PROXY, and permits proxy networking. Clean-clone image tests for the finalization increment remain pending. [Clinical ranking report](clinical-ranking.md)
 
 ## Problem and contract
 
@@ -38,7 +38,7 @@ flowchart LR
 | Enrichment | `who_entities` keeps normalized metadata, original JSON-LD, timestamps and both reported link directions. `who_terms` keeps labels and references with their term type and deprecation status. `who_failures` records unsuccessful targets. |
 | Hierarchy | `hierarchy` derives edges from each fetched entity's parent field. Categories, uncoded blocks, chapters and the release root all use the same URI representation. |
 | Lexical corpus | `search_content` supplies one document per valid code from the supplied title, WHO fully specified name, positive terms and short definition where available. `search_documents` and the FTS index are an explicit snapshot. |
-| Prediction and grading | The local CLI opens a validated FTS snapshot read-only, searches offline and flushes one prediction per ID. The Docker service builds its index from the supplied taxonomy. |
+| Prediction and grading | The local CLI opens a validated FTS snapshot read-only, searches offline and flushes one prediction per ID. The Docker service builds its index from the supplied taxonomy and optionally restores a cached WHO source archive. |
 
 Application SQL lives in package-local Jinja templates. Python loads named statements and binds record values through DuckDB. The enrichment template uses Jinja for its fixed table names. [Schema and FTS](../../src/morbitype/sql/knowledge.sql.jinja) · [Enrichment](../../data_integration/src/data_integration/sql/enrichment.sql.jinja) · [Coverage](../../data_integration/src/data_integration/sql/reporting.sql.jinja)
 
@@ -52,9 +52,9 @@ One DuckDB thread keeps BM25 sums stable across candidate limits. The existing t
 
 Multilingual E5 Small now runs locally through OpenVINO CPU. The model revision and file hashes are fixed in `encoder.py`. Corpus encoding uses the materialized search snapshot, `passage: ` prefixes, masked mean pooling and L2 normalization. Query encoding uses the shared clinical query preparation and `query: ` prefixes.
 
-`embeddings` stores one `FLOAT[384]` per code. `embedding_manifest` records the model/tokenizer revision and hashes, pooling, prefixes, precision, maximum length and corpus fingerprint. Batch inserts support resume. A completed compatible corpus is reused, while a changed corpus requires explicit regeneration. Semantic retrieval uses native `array_cosine_similarity` and hybrid retrieval sums equal reciprocal ranks with k=60 from the first 50 lexical and semantic candidates. [Embedding SQL](../../src/morbitype/sql/embeddings.sql.jinja)
+`embeddings` stores one `FLOAT[384]` per code. `embedding_manifest` records the model/tokenizer revision and hashes, pooling, prefixes, precision, maximum length and corpus fingerprint. Batch inserts support resume. A completed compatible corpus is reused, while a changed corpus requires explicit regeneration. Semantic retrieval uses native `array_cosine_similarity` and hybrid retrieval sums weighted reciprocal ranks with k=60 from the first 50 lexical and semantic candidates. [Embedding SQL](../../src/morbitype/sql/embeddings.sql.jinja)
 
-The prediction CLI accepts `--mode lexical|semantic|hybrid` and falls back to lexical retrieval when local dense artifacts or inference are unavailable. Evaluation refuses to label a lexical fallback as semantic or hybrid. Model downloads are explicit build operations. The Docker image contains the title-only vectors and pinned model files for offline execution.
+The prediction CLI accepts `--mode lexical|semantic|hybrid` and falls back to lexical retrieval when local dense artifacts or inference are unavailable. Evaluation refuses to label a lexical fallback as semantic or hybrid. Model downloads are explicit build operations. Docker builds the vectors and packages pinned model files for offline execution. If the optional WHO source archive is present it restores that archive first; otherwise it builds the historical title-only artifact. The enriched image has not yet been verified.
 
 ## Historical BM25S and FAISS proposal
 

@@ -144,7 +144,7 @@
 - **Evidence** Paired Groq scores were 31.2/75 title-only and 52.1/75 enriched, with all 24 requests validated and no fallbacks. Estimated 300-note Groq costs were $0.347/$0.517, without cache discounts; actual allowed-provider usage is unknown. Both independent six-case runs reached 5/6 top-1. The final enriched run successfully rotated six distinct validated credentials. Parent specificity and missing cough candidates remained observed failures. All 42 tests passed; actual offline CLI and SDK proxy-failure runs retained full coverage and local scores. The original scorer remains unchanged with its pre-existing lint/format issues.
 - **Revisit** Verify actual allowed-model access and the grading proxy, then perform the deferred clean-clone Docker image test before submission. Evaluate broader independent cases before making a hidden-score estimate.
 
-## 2026-12-10 — Reuse retrieved rankings for hosted and local prediction
+## 2026-12-10 01:05 IST — Reuse retrieved rankings for hosted and local prediction
 
 - **Commit reference** Containing commit, parent `1c92110`.
 - **Decision** Group retrieval code into search and fusion modules. Reuse one lexical/semantic search result to construct both clinical candidate union and weighted local fallback. Preserve existing import and CLI contracts, stored artifacts and ranking weights.
@@ -152,7 +152,7 @@
 - **Evidence** Source inspection found two calls to `retrieve_candidates` for each active automatic hosted prediction. The regression test now checks one retrieval per prediction and the same weighted fallback. Runtime verification is pending on the user's machine; no new score or latency is claimed.
 - **Revisit** Compare all 60 predictions and candidate lists with the previous baselines; inspect actual latency and fallback results.
 
-## 2026-12-10 — Separate clinical context from provider execution
+## 2026-12-10 01:07 IST — Separate clinical context from provider execution
 
 - **Commit reference** Containing commit, parent `f48b7bd`.
 - **Decision** Keep the one-call ranker and existing prompt serialization, and place metadata and context preparation in their own module. Retain authorized Groq round-robin key selection, shared budget, pacing and grading-provider restrictions. Handle development client initialization failures in the same way as grading-provider initialization failures.
@@ -160,7 +160,7 @@
 - **Evidence** Source review showed provider connection, metadata lookup, compaction, validation and API accounting in one file; the development initialization path also lacked the recoverable transport-error boundary. Existing tests are retained and a regression case covers invalid development transport. Execution is pending locally.
 - **Revisit** Verify model calls, exact prompt payloads, budget accounting, wraparound and official scorer results before changing clinical prompt contents.
 
-## 2026-12-10 — Prepare portable source snapshot for Docker
+## 2026-12-10 01:09 IST — Prepare portable source snapshot for Docker
 
 - **Commit reference** Containing commit, parent `ad4f349`.
 - **Decision** Export only original WHO JSON-LD and fetch timestamps to a compressed archive with release and supplied-taxonomy fingerprint; rebuild search indexes and embeddings in Docker. Keep credentials and local databases out of Git. Attribute WHO and preserve source identifiers.
@@ -168,7 +168,7 @@
 - **Evidence** WHO terms sections 1.2–1.3 permit incorporation subject to source attribution, preservation of identifiers and no unauthorized adaptation. The existing cached hierarchy has complete coverage according to earlier recorded checks. A round-trip and atomic-rejection test is added; archive export, size, clean-clone build and score still need local verification.
 - **Revisit** Inspect the actual archive and applicable terms before distributing it. If the bundle is too large or compliance is uncertain, keep the title-only build.
 
-## 2026-12-10 — Keep evaluation entry points small and source identifiers intact
+## 2026-12-10 01:10 IST — Keep evaluation entry points small and source identifiers intact
 
 - **Commit reference** Containing commit, parent `1521ca6`.
 - **Decision** Keep the script as argument parsing and official label normalization; place evaluation and summary logic in the package. Preserve report metrics, prediction files, pacing and key rotation. Retain full source URI and title for candidates and relatives in hosted context; allow a minimal context when optional metadata exceeds the bound.
