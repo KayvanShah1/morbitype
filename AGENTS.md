@@ -21,6 +21,20 @@ Read [the assessment brief](docs/BRIEF.md) and [official scorer](scripts/score.p
 - Use an Elephant/Goldfish-style workflow: retain context in documents, review each increment against the brief, and use a fresh-context reviewer when actually available. A same-context critique is not an independent review.
 - Keep README at most one page for submission; detailed reasoning belongs in docs/discussions and the decision log. Update architecture and plan when implementation changes.
 
+## Software Engineering Principles
+
+Apply these principles pragmatically. The assessment contract and hard invariants govern every implementation choice.
+
+**Priority order** KISS → YAGNI → Correctness → Separation of Concerns → Testability → DRY → Extensibility.
+
+- **KISS, explicit over implicit, and the Zen of Python.** Prefer straightforward functions, descriptive names, meaningful type hints, and native Python and DuckDB features. Make control flow, configuration, and side effects visible. An engineer should be able to trace an operation without navigating layers of indirection.
+- **YAGNI.** Build for the current milestone and demonstrated needs. Add abstractions, extension points, and optimizations when a concrete requirement or measured failure justifies them. Apply the same standard to new UIs, agent frameworks, servers, and vector services.
+- **Single Responsibility and Separation of Concerns.** Keep ingestion, storage, retrieval, ranking, and orchestration logically separate. Group closely related operations in cohesive modules with clear boundaries.
+- **Composition over inheritance.** Compose small functions and components. Use classes where encapsulating state or behavior materially improves the code.
+- **DRY and the Rule of Three.** Reuse established code and remove meaningful duplication. Prefer waiting for three real uses to reveal a stable pattern before extracting a new abstraction.
+- **Fail fast and test behavior.** Validate critical configuration and artifacts before prediction starts. Handle recoverable failures at their boundaries and preserve local fallback. Verify behavior through normal entry points and realistic failure cases.
+- **Progressive enhancement.** Deliver the smallest working baseline, measure it, and improve the failures that affect the score or delivery contract. Preserve working functionality and collected data. Keep refactors small, behavior-preserving, and tied to an immediate maintenance benefit.
+
 ## Hard invariants
 
 - Input/output JSONL, one output per input ID, best-first maximum three unique valid codes. Write predictions incrementally. Supplied MMS list is authoritative; no gold labels in inference, hardcoded dev answers or modifications to official datasets/scorer.
@@ -34,6 +48,6 @@ Read [the assessment brief](docs/BRIEF.md) and [official scorer](scripts/score.p
 
 DuckDB 2.0 is the selected persistent knowledge base. Start with FTS and native exact cosine. Consider an optional in-memory FAISS IndexFlatIP built from stored vectors only if a small measured comparison justifies it; do not add VSS or a separate persistent index by default. Keep the same corpus, encoder, fusion and clinical ranking contract. Historical alternatives in architecture.md are not current requirements.
 
-## First implementation task
+## Current milestone
 
-Make a title-only local retrieval baseline and CLI runnable now, in parallel with a small WHO enrichment sample. Do not wait for complete enrichment or NPU setup. See the plan for acceptance gates. No new UI, agent framework, server or vector service unless evidence justifies it.
+Build and score the offline lexical retrieval baseline and prediction CLI with DuckDB FTS and BM25 over the existing snapshots. Keep the title-only build reproducible and use the enriched snapshot for comparison when available. Follow the [plan](docs/discussions/plan.md) for acceptance gates.
