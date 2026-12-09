@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -63,11 +63,6 @@ class LoggingConfig(BaseProjectSettings):
     backup_count: int = Field(default=5)
 
 
-class WHOICDAPIConfig(BaseProjectSettings):
-    client_id: str | None = None
-    client_secret: SecretStr | None = None
-
-
 class CommonSettings(BaseProjectSettings):
     project_name: str = Field(default="morbitype", description="Project name for logging and other purposes.")
     project_root: Path = PROJECT_ROOT
@@ -75,7 +70,6 @@ class CommonSettings(BaseProjectSettings):
     data_dir: Path = Field(default=project_root / "data", description="Directory for shared data files")
 
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
-    who_icd_api: WHOICDAPIConfig = Field(default_factory=WHOICDAPIConfig)
 
 
 settings = CommonSettings()

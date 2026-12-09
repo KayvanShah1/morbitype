@@ -4,12 +4,13 @@ from threading import Event
 import duckdb
 import httpx
 import pytest
-from data_integration.cli import coverage
+from data_integration.cli import main
 from data_integration.enrichment import enrich
+from data_integration.reporting import coverage
+from data_integration.settings import WHOICDAPIConfig
 from data_integration.who import WHOClient, WHOError
 
 from morbitype.knowledge import MMS_ROOT, build_fts, initialize
-from morbitype.settings import WHOICDAPIConfig
 
 _CATEGORY = f"{MMS_ROOT}/11"
 _RESIDUAL = f"{MMS_ROOT}/11/unspecified"
@@ -61,6 +62,19 @@ def test_initialize_is_repeatable_and_rejects_a_new_source(taxonomy, tmp_path):
             initialize(connection, taxonomy)
 
 
+def test_explicit_db_overrides_unusable_artifacts_directory(taxonomy, tmp_path, monkeypatch, capsys):
+    unusable_dir = tmp_path / "unusable"
+    unusable_dir.touch()
+    monkeypatch.setenv("ARTIFACTS_DIR", str(unusable_dir))
+    database_path = tmp_path / "custom" / "catalog.duckdb"
+
+    assert main(["--db", str(database_path), "init", "--taxonomy", str(taxonomy)]) == 0
+    assert database_path.is_file()
+    capsys.readouterr()
+    assert main(["--db", str(database_path), "status"]) == 0
+    assert json.loads(capsys.readouterr().out)["categories"] == 2
+
+
 def test_v1_upgrade_invalidates_obsolete_fts(taxonomy):
     with duckdb.connect() as connection:
         initialize(connection, taxonomy)
@@ -83,7 +97,7 @@ def test_v1_upgrade_invalidates_obsolete_fts(taxonomy):
 
 
 def _client(http):
-    return WHOClient(WHOICDAPIConfig(_env_file=None, client_id="test-client", client_secret="test-secret"), http)
+    return WHOClient(WHOICDAPIConfig(client_id="test-client", client_secret="test-secret"), http)
 
 
 def _label(value):

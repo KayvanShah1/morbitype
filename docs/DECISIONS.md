@@ -39,3 +39,11 @@
 - **Options** Refetch into a fresh database, keep old snapshots usable as-is, or migrate compatible snapshots transactionally.
 - **Evidence** Follow-up review reproduced an old artifact reporting obsolete FTS as current. The v1-to-v2 migration preserved all 18,375 enriched categories and rebuilt FTS offline. A cyclic test artifact caused the migration to roll back. A concurrent retry regression also verified that the failure ledger identifies the request that triggered rate limiting.
 - **Revisit** Add targeted metadata refresh only if an upstream correction requires it.
+
+## 2026-12-09 22:40 IST — Give data integration its own settings
+
+- **Commit reference** `cd7d9f0` is the parent of the refactor commit carrying this entry.
+- **Decision** Reuse the shared Pydantic settings base. Let the build package own WHO credentials, default knowledge-base paths and artifact directory creation. Keep SQL coverage reporting separate from argument parsing.
+- **Options** Keep WHO and build paths in the shared settings and CLI, or put build configuration beside the WHO client while reusing the existing environment settings.
+- **Evidence** Tests verified nested WHO environment variables, masked secrets, directory creation, and explicit CLI paths with an unusable configured artifact directory.
+- **Revisit** Give the prediction CLI its own runtime artifact path when it is implemented.

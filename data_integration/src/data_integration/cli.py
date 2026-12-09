@@ -6,75 +6,24 @@ from pathlib import Path
 
 import duckdb
 import httpx
+from pydantic import ValidationError
+from pydantic_settings import SettingsError
 
 from data_integration.enrichment import enrich
+from data_integration.reporting import coverage
+from data_integration.settings import DataIntegrationSettings
 from data_integration.who import WHOClient, WHOError
-from morbitype.knowledge import MMS_RELEASE, build_fts, initialize, validate_manifest
-from morbitype.settings import settings
+from morbitype.knowledge import build_fts, initialize
 from morbitype.utils.logger import get_logger
 from morbitype.utils.operation import OperationLogContext
 
 
-def coverage(connection: duckdb.DuckDBPyConnection) -> dict:
-    fingerprint = validate_manifest(connection)
-    categories, enriched, defined, long_defined, named, noted = connection.execute(
-        """
-        SELECT count(*), count(e.uri), count(definition), count(long_definition),
-               count(fully_specified_name), count(coding_note)
-        FROM categories LEFT JOIN who_entities e USING (uri)
-        """
-    ).fetchone()
-    hierarchy_links = connection.execute("SELECT count(*) FROM hierarchy").fetchone()[0]
-    missing_parents = connection.execute(
-        """
-        SELECT count(DISTINCT parent_uri)
-        FROM hierarchy
-        WHERE parent_uri NOT IN (SELECT uri FROM who_entities)
-          AND child_uri IN (SELECT uri FROM who_entities)
-        """
-    ).fetchone()[0]
-    terms = connection.execute(
-        """
-        SELECT kind, count(DISTINCT entity_uri)
-        FROM who_terms JOIN categories ON uri = entity_uri
-        GROUP BY kind ORDER BY kind
-        """
-    ).fetchall()
-    failures = connection.execute(
-        """
-        SELECT error_kind, http_status, count(*),
-               count(DISTINCT who_failures.uri) FILTER (WHERE e.uri IS NULL)
-        FROM who_failures LEFT JOIN who_entities e USING (uri)
-        GROUP BY error_kind, http_status ORDER BY error_kind, http_status
-        """
-    ).fetchall()
-    snapshot = connection.execute("SELECT enriched_categories FROM fts_snapshot").fetchone()
-    return {
-        "release": MMS_RELEASE,
-        "taxonomy_sha256": fingerprint,
-        "categories": categories,
-        "enriched_categories": enriched,
-        "categories_with_definition": defined,
-        "categories_with_long_definition": long_defined,
-        "categories_with_fully_specified_name": named,
-        "categories_with_coding_note": noted,
-        "categories_with_terms": dict(terms),
-        "hierarchy_links": hierarchy_links,
-        "unfetched_parents": missing_parents,
-        "failure_history": [
-            {"kind": kind, "http_status": status, "failed_attempts": count, "unresolved_uris": unresolved}
-            for kind, status, count, unresolved in failures
-        ],
-        "fts": "missing" if snapshot is None else ("current" if snapshot[0] == enriched else "stale"),
-    }
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", type=Path, default=settings.project_root / "artifacts" / "icd11.duckdb")
+    parser.add_argument("--db", type=Path, help="DuckDB file (defaults to icd11.duckdb in the artifact directory)")
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="Import the supplied title taxonomy")
-    init.add_argument("--taxonomy", type=Path, default=settings.data_dir / f"mms-{MMS_RELEASE}.json")
+    init.add_argument("--taxonomy", type=Path, help="MMS JSON file (defaults to the supplied taxonomy)")
     enrichment = commands.add_parser("enrich", help="Fetch missing WHO metadata and ancestors")
     enrichment.add_argument("--code", action="append", help="Restrict to this supplied code (repeatable)")
     enrichment.add_argument("--workers", type=int, choices=range(1, 17), default=4, metavar="1-16")
@@ -83,9 +32,19 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("status", help="Report source fingerprint, coverage and failures")
     args = parser.parse_args(argv)
 
-    if args.command == "init":
-        args.db.parent.mkdir(parents=True, exist_ok=True)
-    elif not args.db.is_file():
+    if args.db is not None and args.command != "init" and not args.db.is_file():
+        parser.error("Knowledge base is missing. Run data-integration init.")
+
+    path_overrides = {"artifacts_dir": args.db.parent} if args.db is not None else {}
+    try:
+        settings = DataIntegrationSettings(**path_overrides)
+    except ValidationError, SettingsError:
+        parser.error("Invalid data integration settings.")
+    except OSError as error:
+        parser.error(str(error))
+
+    database_path = args.db or settings.database_path
+    if args.db is None and args.command != "init" and not database_path.is_file():
         parser.error("Knowledge base is missing. Run data-integration init.")
 
     logger = get_logger(__name__)
@@ -93,12 +52,12 @@ def main(argv: list[str] | None = None) -> int:
     failures = 0
     try:
         with duckdb.connect(
-            str(args.db),
+            str(database_path),
             read_only=args.command == "status",
             config={"autoinstall_known_extensions": False, "autoload_known_extensions": False},
         ) as connection:
             if args.command == "init":
-                initialize(connection, args.taxonomy)
+                initialize(connection, args.taxonomy or settings.taxonomy_path)
             elif args.command == "enrich":
                 with httpx.Client(timeout=15, limits=httpx.Limits(max_connections=args.workers)) as http:
                     client = WHOClient(settings.who_icd_api, http)

@@ -141,12 +141,16 @@ source = { editable = "data_integration" }
 dependencies = [
     { name = "httpx" },
     { name = "morbitype" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "morbitype", editable = "." },
+    { name = "pydantic", specifier = ">=2.10.0" },
+    { name = "pydantic-settings", specifier = ">=2.0.0" },
 ]
 
 [[package]]

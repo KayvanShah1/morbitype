@@ -8,8 +8,8 @@ from typing import Any
 
 import httpx
 
+from data_integration.settings import WHOICDAPIConfig
 from morbitype.knowledge import API_VERSION, LANGUAGE, mms_uri
-from morbitype.settings import WHOICDAPIConfig
 
 _TOKEN_URL = "https://icdaccessmanagement.who.int/connect/token"
 _ENTITY_HEADERS = {"API-Version": API_VERSION, "Accept-Language": LANGUAGE, "Accept": "application/json"}

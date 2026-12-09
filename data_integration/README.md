@@ -11,6 +11,8 @@ uv run --locked data-integration index --install-fts
 
 `init` imports the supplied taxonomy into `artifacts/icd11.duckdb` and records its SHA-256. It works offline. `index --install-fts` downloads the official DuckDB 2.0.1 FTS extension for the current platform if needed. Subsequent `index` runs use that installed extension. Use the global `--db` option before the subcommand for a separate database, such as `data-integration --db artifacts/sample.duckdb init`.
 
+The data integration settings create the artifact directory on startup. Set `ARTIFACTS_DIR` in the environment or root `.env` to change the default location. The `--db` option takes precedence for an individual command.
+
 ## Enrich with WHO
 
 Set `WHO_ICD_API__CLIENT_ID` and `WHO_ICD_API__CLIENT_SECRET` through the environment or the ignored root `.env`. The client uses OAuth client credentials against WHO and requests English MMS release `2026-01`.

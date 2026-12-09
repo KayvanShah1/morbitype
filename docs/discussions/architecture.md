@@ -22,7 +22,7 @@ flowchart LR
 
 | Component | Implementation |
 |---|---|
-| Workspace | Python 3.14 and uv_build. The root package owns the DuckDB schema and common settings. The data integration member owns HTTPX and WHO ingestion. |
+| Workspace | Python 3.14 and uv_build. The root package owns the DuckDB schema and shared settings. The data integration member owns HTTPX, WHO settings, artifact directory setup, and build reporting. |
 | WHO client | Pooled HTTP, pinned release and language, token reuse and refresh, bounded workers and retries for entity requests. The shared logger records operation timings and aggregate counts. |
 | Taxonomy and provenance | `categories` preserves all supplied fields and adds a release-qualified URI. `kb_manifest` records the source fingerprint and schema, API, release and language versions. |
 | Enrichment | `who_entities` keeps normalized metadata, original JSON-LD, timestamps and both reported link directions. `who_terms` keeps labels and references with their term type and deprecation status. `who_failures` records unsuccessful targets. |

@@ -7,7 +7,7 @@ authors = [
     { name = "Kayvan Shah", email = "59110083+KayvanShah1@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = ["httpx>=0.28,<1", "morbitype"]
+dependencies = ["httpx>=0.28,<1", "morbitype", "pydantic>=2.10.0", "pydantic-settings>=2.0.0"]
 
 [project.scripts]
 data-integration = "data_integration.cli:main"
