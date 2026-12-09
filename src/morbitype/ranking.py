@@ -75,6 +75,8 @@ class ClinicalRanker:
         self.disabled_reason = None
         self.provider = None
         self.client = None
+        self.groq_keys = []
+        self.key_slots_used = set()
         self.input_price = RESERVED_INPUT_PRICE
         self.output_price = OUTPUT_PRICE
         if not enabled:
@@ -86,6 +88,7 @@ class ClinicalRanker:
             if not development.api_keys:
                 self.disabled_reason = "no_key"
                 return
+            self.groq_keys = list(development.api_keys)
             self.client = openai.OpenAI(
                 api_key=development.api_keys[0].get_secret_value(),
                 base_url=development.base_url,
@@ -126,6 +129,11 @@ class ClinicalRanker:
             "output_tokens": self.output_tokens,
             "charged_or_reserved_usd": round(self.spent_usd, 6),
             "disabled_reason": self.disabled_reason,
+            **(
+                {"credential_slots": len(self.groq_keys), "credential_slots_used": len(self.key_slots_used)}
+                if self.provider == "groq-dev"
+                else {}
+            ),
         }
 
     def rank(self, note: str, context: list[dict]) -> tuple[list[str] | None, str]:
@@ -185,6 +193,10 @@ class ClinicalRanker:
         self.spent_usd += reservation
         self.requests += 1
         try:
+            if self.provider == "groq-dev":
+                slot = (self.requests - 1) % len(self.groq_keys)
+                self.client.api_key = self.groq_keys[slot].get_secret_value()
+                self.key_slots_used.add(slot)
             if self.provider in {"openai", "groq-dev"}:
                 response = self.client.chat.completions.create(
                     model=MODELS[self.provider],

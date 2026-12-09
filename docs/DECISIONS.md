@@ -127,3 +127,11 @@
 - **Options** LLM-first coding, framework/tool loops, or a single clinical request grounded in a preserved candidate pool.
 - **Evidence** Official docs list GPT-6 Luna and Claude Haiku 5.5 as active at $0.10/$0.50 per million input/output tokens for these short prompts. Account access is not verified without grading-provider keys. The user's Groq credential authenticated and GPT-OSS 120B answered one synthetic structured request correctly, using 576 input and 61 output tokens. Existing vehicle-project settings and client usage informed the explicit Groq development option. The Groq card lists $0.33/$0.71; its account limit is 8,000 tokens/minute, so a 12-note balanced comparison is paced. All 120 existing dev contexts fit the input cap after removing repeated JSON field names; this is a mocked transport-size check, not an accuracy evaluation.
 - **Revisit** Complete hosted comparisons and verify actual OpenAI/Anthropic account access and proxy execution before submission. Docker image testing is deferred by explicit user instruction.
+
+## 2026-12-10 00:40 IST - Rotate validated Groq development credentials
+
+- **Commit reference** Parent `63256e3`, rotation commit carrying this entry.
+- **Decision** Follow the user's explicit request to rotate working Groq keys between development requests. Keep one shared request/cost ledger and account-aware pacing. Do not add per-note retries or a provider/model route framework.
+- **Options** One verified credential, per-request round-robin through verified keys, or a full fallback route pool.
+- **Evidence** Ten of eleven supplied credentials authenticated and listed GPT-OSS 120B; one returned HTTP 401 and was excluded. Only validated credentials are saved in ignored `.env`. The rotation regression checks wraparound, four single requests and one accumulated budget. All 42 tests passed.
+- **Revisit** Verify current key validity before later development runs. Rotation does not establish a larger account-level allowance. Grading auto-selection still permits only OpenAI/Anthropic.

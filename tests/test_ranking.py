@@ -150,3 +150,23 @@ def test_invalid_proxy_preserves_fallback(monkeypatch):
     monkeypatch.setattr("morbitype.ranking.openai.OpenAI", Mock(side_effect=httpx.InvalidURL("invalid proxy")))
     ranker = ClinicalRanker(RankerSettings(_env_file=None, OPENAI_API_KEY="synthetic"))
     assert ranker.rank("Synthetic note", [{"code": "A"}]) == (None, "transport_unavailable")
+
+
+def test_development_keys_rotate_between_requests_with_one_shared_budget(monkeypatch):
+    client = Mock()
+    seen = []
+
+    def complete(**kwargs):
+        seen.append(client.api_key)
+        return response(["A"])
+
+    client.chat.completions.create.side_effect = complete
+    monkeypatch.setattr("morbitype.ranking.openai.OpenAI", Mock(return_value=client))
+    ranker = ClinicalRanker(
+        RankerSettings(_env_file=None), development=GroqSettings(api_keys=["first", "second", "third"])
+    )
+    for _ in range(4):
+        assert ranker.rank("Synthetic note", [{"code": "A"}]) == (["A"], "ranked")
+    assert seen == ["first", "second", "third", "first"]
+    assert ranker.requests == 4 and ranker.report()["credential_slots_used"] == 3
+    assert ranker.spent_usd == pytest.approx(4 * (100 * 0.33 + 20 * 0.71) / 1e6)
