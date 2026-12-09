@@ -38,6 +38,8 @@ The live run fetched all 18,375 supplied categories and 815 additional hierarchy
 
 The baseline searches explicit diagnosis or impression text when available, then uses the latest clinician turns for transcripts and the full note when a focused query yields no results. DuckDB ranks by BM25 with code as the deterministic tie-breaker. The SQL joins to the supplied allowlist. A blank or unmatched note uses the same valid fallback on every run. [Retrieval SQL](../../src/morbitype/sql/retrieval.sql.jinja) · [Lexical evaluation](plan.md#lexical-baseline-results)
 
+One DuckDB thread keeps BM25 sums stable across candidate limits. The existing title-only and enriched snapshots scored 16.7/75 and 35.0/75 respectively, with all dev IDs covered. The evaluator exports top-50 ranks and failure stages for each note without copying clinical text.
+
 Use native exact cosine when embeddings are added, with one fixed-size array per code in DuckDB and a corpus and model manifest. Benchmark startup-built FAISS only if native search warrants acceleration. [DuckDB schema and retrieval decisions](duckdb.md)
 
 ## Historical BM25S and FAISS proposal

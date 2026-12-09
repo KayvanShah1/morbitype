@@ -71,3 +71,19 @@
 - **Options** Bundle an existing Windows artifact or build a portable, reproducible artifact inside the image from the supplied data.
 - **Evidence** A no-cache Docker build from `d4fd0d3` built the Linux CPU image with the locked workspace, all 18,375 supplied categories and its FTS extension. The exact Compose command produced 63 valid predictions offline with no API keys, matched the local dev score, and passed three synthetic checks. The local enriched artifact remained locked by VS Code.
 - **Revisit** Verify redistribution terms for enriched WHO data before changing the clean-clone build inputs.
+
+## 2026-12-09 23:18 IST — Expose candidate ranks for lexical error analysis
+
+- **Commit reference** `cd9be16` is the parent of the commit carrying this evaluation increment.
+- **Decision** Extend the existing evaluation script with optional per-note JSONL, top-1 and top-3 metrics, style counts and retrieval-versus-ranking stages. Keep clinical text out of the report.
+- **Options** Manually inspect predictions only, or export the already computed top-50 ranking alongside aggregate metrics.
+- **Evidence** All 60 title-only report rows matched the unchanged official scorer. There were 16 top-three hits, 24 gold ranks between 4 and 50, and 20 gold codes outside the top 50. The Docker smoke run again produced 60 valid predictions with score 16.7/75. The enriched comparison remained blocked by the VS Code database handle at the time of this entry.
+- **Revisit** Compare the same candidate records across the two existing snapshots when that connection is released.
+
+## 2026-12-09 23:24 IST — Freeze deterministic lexical comparison results
+
+- **Commit reference** Same evaluation increment, parent `cd9be16`.
+- **Decision** Use one DuckDB thread for lexical inference and evaluate both existing snapshots without rebuilding them. Continue packaging the reproducible title-only build in Docker.
+- **Options** Retain parallel sums, round BM25 scores before sorting, or use serial aggregation to preserve stable order.
+- **Evidence** Eight threads caused `dev-060` to alternate between tied candidates across runs. One thread reproduced all 60 candidate lists and scorer predictions for each snapshot. Title-only scored 16.7/75 and enriched scored 35.0/75. Enriched recall@10/20/50 was 71.7%/80.0%/86.7%, with complete valid predictions. The comparison became possible after disconnecting the active DBCode connection in VS Code. Enrichment improved 21 top-three misses and regressed three hits.
+- **Revisit** Use the 18 remaining enriched ranking misses and eight retrieval misses to guide the next milestone. Recheck deterministic ordering if retrieval parallelism changes.

@@ -27,25 +27,44 @@ flowchart LR
 - [x] Replace the placeholder prediction entry point with a CLI that opens the title-only DuckDB artifact and reads note JSONL.
 - [x] Query the existing FTS snapshot, rank and validate codes deterministically, flush each output line and emit a valid fallback for queries with no match.
 - [x] Run the official scorer and record top-1, top-3, coverage, invalid codes and per-note results for title-only FTS. Measure recall@10/20/50.
-- [ ] Score enriched FTS against the title-only baseline when the existing enriched snapshot is available to open.
+- [x] Score enriched FTS against the title-only baseline using the existing snapshots.
 - [x] Build the CPU-only `coder` image from the supplied taxonomy and verify the exact Compose command from a clean clone without API keys. Add proxy and key forwarding when hosted ranking is implemented.
 
 ### Lexical baseline results
 
-| Title-only FTS query | Official score / 75 | Top-1 | Top-3 | Recall@10 | Recall@20 | Recall@50 |
+| FTS corpus and query | Official score / 75 | Top-1 | Top-3 | Recall@10 | Recall@20 | Recall@50 |
 |---|---:|---:|---:|---:|---:|---:|
 | Full note | 9.6 | 10.0% | 18.3% | 33.3% | 41.7% | 53.3% |
 | Diagnosis section or recent clinician turns, with full-note fallback | 16.7 | 20.0% | 26.7% | 48.3% | 58.3% | 66.7% |
+| WHO-enriched corpus, same focused query | 35.0 | 41.7% | 56.7% | 71.7% | 80.0% | 86.7% |
 
-Both runs produced predictions for all 60 dev notes with zero invalid codes. The final title-only queries took 18.91 ms at p50 and 26.90 ms at p95 on the Windows development machine. Of 40 notes whose gold appeared in the first 50 candidates, 24 missed the top three. Another 20 missed the top 50. The enriched snapshot needs its VS Code connection released before it can be scored.
+Both focused runs produced predictions for all 60 dev notes with zero invalid codes. Final single-thread retrieval on Windows took 21.81 ms at p50 and 23.84 ms at p95 for titles, and 25.68/29.48 ms for enriched text. These are warm query timings, excluding artifact loading. Enrichment improved 21 top-three misses and regressed three prior hits. It recovered 15 notes into the first 50 candidates while losing three. There were 18 remaining ranking misses and eight retrieval misses in the enriched run.
+
+The runtime uses one DuckDB thread to keep floating-point BM25 sums stable. With eight threads, `dev-060` alternated between tied candidates across executions and limits. After the change, both top-3 predictions and all 60 top-50 candidate lists matched repeated evaluations for each corpus.
+
+Final verification passed all 17 tests, relevant Ruff checks, documentation link checks and the exact offline Docker command. The final Docker title-only score was 16.7/75. Repository-wide Ruff still reports the supplied scorer's existing FURB122 finding and formatting difference.
 
 A clean clone at `d4fd0d3` passed `docker compose build --no-cache coder` and the assessment command `docker compose run coder /in/notes.jsonl /out/predictions.jsonl`. With container networking disabled and no keys, it emitted 63 valid predictions covering the dev set and three synthetic smoke cases. The official Docker dev score matched the local score.
 
 ```bash
 uv run --locked morbitype --db artifacts/title-only.duckdb data/dev_notes.jsonl out/predictions.jsonl
 uv run --locked python scripts/score.py --gold data/dev_notes.jsonl --pred out/predictions.jsonl --mms data/mms-2026-01.json --per-note out/per_note.jsonl
-uv run --locked python scripts/evaluate_lexical.py --db artifacts/title-only.duckdb --gold data/dev_notes.jsonl
+uv run --locked python scripts/evaluate_lexical.py --db artifacts/title-only.duckdb --gold data/dev_notes.jsonl --per-note out/title-candidates.jsonl
 ```
+
+The optional per-note report contains the note ID, style, accepted codes, ordered candidates, first gold rank, and failure stage. It omits note text. A `ranking` miss has gold at ranks 4–50, while a `retrieval` miss has no gold in the first 50.
+
+| Style | Notes | Top-1 hits | Top-3 hits |
+|---|---:|---:|---:|
+| Typed consult | 29 | 6 | 7 |
+| Short consult | 16 | 3 | 3 |
+| Ambient transcript | 15 | 3 | 6 |
+
+For enriched FTS, typed consults had 15 top-1 and 19 top-3 hits, short consults had six and eight, and transcripts had four and seven.
+
+Inspected title-only failures include parent and residual specificity (`dev-004` and `dev-010`, each gold rank 5), unrelated lexical matches (`dev-007`, gold rank 33), and terminology gaps (`dev-005` and `dev-008`, gold outside the first 50). Enrichment moved `dev-004`, `dev-005`, `dev-007`, and `dev-008` to rank 1. It worsened `dev-014` from rank 1 to 11, `dev-040` from rank 2 to outside 50, and `dev-046` from rank 1 to 4. The remaining errors support further work on specificity and candidate ranking. These are exploratory results on the 60 supplied notes, with no measured hidden-set accuracy.
+
+For the enriched comparison, change `--db` to `artifacts/icd11.duckdb` on the prediction and evaluation commands. Use distinct output filenames and pass the enriched prediction file to the scorer's `--pred` option. The local `artifacts/lexical/` directory contains `title-` and `enriched-` predictions, scorer rows, metrics and candidate reports.
 
 ## P1 — Hybrid retrieval
 

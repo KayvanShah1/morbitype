@@ -26,7 +26,8 @@ def open_index(database: Path) -> Iterator[duckdb.DuckDBPyConnection]:
     with duckdb.connect(
         str(database),
         read_only=True,
-        config={"autoinstall_known_extensions": False, "autoload_known_extensions": False, "threads": 8},
+        # A single thread keeps BM25 floating-point sums stable for tied candidates.
+        config={"autoinstall_known_extensions": False, "autoload_known_extensions": False, "threads": 1},
     ) as connection:
         validate_manifest(connection)
         snapshot = connection.execute(_SQL.snapshot).fetchone()

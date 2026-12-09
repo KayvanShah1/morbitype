@@ -558,4 +558,4 @@ Timebox a small comparison, not a full ablation study. Use the same frozen corpu
 - [DuckDB text analytics example](https://duckdb.org/2025/06/13/text-analytics).
 - [FAISS indexes](https://github.com/facebookresearch/faiss/wiki/Faiss-indexes) and [metric types and distances](https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances).
 
-The Windows DuckDB 2.0.1 build verified FTS installation, offline FTS loading and native cosine on fixed-size arrays. The Linux extension and end-to-end inference remain pending.
+Windows and Linux Docker runs verified offline FTS and end-to-end lexical inference. Native cosine was checked on fixed-size arrays, and dense inference remains pending. See the current [lexical results](plan.md#lexical-baseline-results).
