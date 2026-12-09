@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 434" role="img" aria-labelledby="title desc" font-family="system-ui,Segoe UI,Arial,sans-serif"><title id="title">Clinical code selection | Evidence and specificity</title><desc id="desc">The clinical note and retrieved code metadata are ranked using evidence, then validated against the allowlist.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#68788a"/></marker></defs><rect x="1" y="1" width="758" height="432" rx="14" fill="#fff" stroke="#d7dee7"/>
+<text x="24" y="32" font-size="20" font-weight="650" fill="#203047">Clinical code selection | Evidence and specificity</text>
+<text x="24" y="53" font-size="10" letter-spacing="1.2" fill="#617185">PROPOSED DESIGN · NOT IMPLEMENTED OR BENCHMARKED</text>
+<path d="M195 140 V158 H290 V178" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M565 140 V158 H470 V178" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M380 254 V286" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M380 348 V380" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<rect x="35" y="78" width="320" height="62" rx="8" fill="#f4f6f8" stroke="#738397" stroke-width="1.2"/>
+<text x="195" y="105" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Original clinical note</text>
+<text x="195" y="122" font-size="11" text-anchor="middle" fill="#526477">Preserve history, qualifiers and negation</text>
+<rect x="405" y="78" width="320" height="62" rx="8" fill="#eef4fb" stroke="#4877a6" stroke-width="1.2"/>
+<text x="565" y="105" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Retrieved candidates</text>
+<text x="565" y="122" font-size="11" text-anchor="middle" fill="#526477">Code · title · definition · hierarchy</text>
+<rect x="175" y="178" width="410" height="76" rx="8" fill="#fff5e4" stroke="#ad7935" stroke-width="1.2"/>
+<text x="380" y="204" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Structured LLM ranking</text>
+<text x="380" y="221" font-size="11" text-anchor="middle" fill="#526477">Primary condition · confirmed vs suspected</text>
+<text x="380" y="236" font-size="11" text-anchor="middle" fill="#526477">Specificity · unspecified when detail absent</text>
+<rect x="175" y="286" width="410" height="62" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="380" y="305" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Deterministic validation</text>
+<text x="380" y="322" font-size="11" text-anchor="middle" fill="#526477">Candidate membership · MMS allowlist</text>
+<text x="380" y="337" font-size="11" text-anchor="middle" fill="#526477">Unique codes · fill from local ranking</text>
+<rect x="245" y="380" width="270" height="36" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="380" y="402" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Ranked top-3 predictions</text>
+</svg>

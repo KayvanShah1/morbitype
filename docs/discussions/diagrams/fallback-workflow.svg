@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 478" role="img" aria-labelledby="title desc" font-family="system-ui,Segoe UI,Arial,sans-serif"><title id="title">Prediction coverage | Deterministic fallback</title><desc id="desc">A valid local ranking is computed before optional API calls; missing credentials or failure routes to local results.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#68788a"/></marker></defs><rect x="1" y="1" width="758" height="476" rx="14" fill="#fff" stroke="#d7dee7"/>
+<text x="24" y="32" font-size="20" font-weight="650" fill="#203047">Prediction coverage | Deterministic fallback</text>
+<text x="24" y="53" font-size="10" letter-spacing="1.2" fill="#617185">PROPOSED DESIGN · NOT IMPLEMENTED OR BENCHMARKED</text>
+<path d="M380 130 V159" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M245 188 H182 V250" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<text x="194" y="227" font-size="11" text-anchor="middle" fill="#526477" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">No</text>
+<path d="M515 188 H577 V250" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<text x="590" y="227" font-size="11" text-anchor="middle" fill="#526477" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">Yes</text>
+<path d="M430 283 H329" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="380" y="273" font-size="11" text-anchor="middle" fill="#526477" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">Failure</text>
+<path d="M182 316 V338 H310 V358" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M577 316 V338 H450 V358" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<text x="528" y="332" font-size="11" text-anchor="middle" fill="#526477" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">Valid</text>
+<path d="M380 416 V438" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<rect x="245" y="78" width="270" height="52" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="380" y="100" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Compute local ranking</text>
+<text x="380" y="117" font-size="11" text-anchor="middle" fill="#526477">Retain valid candidates</text>
+<rect x="245" y="159" width="270" height="58" rx="8" fill="#fff5e4" stroke="#ad7935" stroke-width="1.2"/>
+<text x="380" y="184" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Budget and time guard</text>
+<text x="380" y="201" font-size="11" text-anchor="middle" fill="#526477">Allowed endpoint · key · safe cap</text>
+<rect x="430" y="250" width="294" height="66" rx="8" fill="#fff5e4" stroke="#ad7935" stroke-width="1.2"/>
+<text x="577" y="279" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Optional LLM call</text>
+<text x="577" y="296" font-size="11" text-anchor="middle" fill="#526477">Bounded structured response</text>
+<rect x="35" y="250" width="294" height="66" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="182" y="279" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Use local result</text>
+<text x="182" y="296" font-size="11" text-anchor="middle" fill="#526477">Missing key · cap · API failure</text>
+<rect x="245" y="358" width="270" height="58" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="380" y="383" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Validate + fill</text>
+<text x="380" y="400" font-size="11" text-anchor="middle" fill="#526477">Unique valid MMS codes</text>
+<rect x="245" y="438" width="270" height="28" rx="8" fill="#f4f6f8" stroke="#738397" stroke-width="1.2"/>
+<text x="380" y="456" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Write and flush JSONL</text>
+</svg>

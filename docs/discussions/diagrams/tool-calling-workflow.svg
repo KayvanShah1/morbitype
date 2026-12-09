@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 463" role="img" aria-labelledby="title desc" font-family="system-ui,Segoe UI,Arial,sans-serif"><title id="title">Bounded tool-assisted coding | Optional extension</title><desc id="desc">Local search and hierarchy tools can refine candidate retrieval only when measured failures justify additional model calls.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#68788a"/></marker></defs><rect x="1" y="1" width="758" height="461" rx="14" fill="#fff" stroke="#d7dee7"/>
+<text x="24" y="32" font-size="20" font-weight="650" fill="#203047">Bounded tool-assisted coding | Optional extension</text>
+<text x="24" y="53" font-size="10" letter-spacing="1.2" fill="#617185">PROPOSED DESIGN · NOT IMPLEMENTED OR BENCHMARKED</text>
+<rect x="18" y="70" width="724" height="302" rx="10" fill="#eef4fb" fill-opacity=".55" stroke="#4877a6" stroke-dasharray="5 4"/>
+<text x="30" y="90" font-size="12" font-weight="650" fill="#425770">LOCAL TOOLS · NO WHO REQUESTS AT RUNTIME</text>
+<path d="M380 156 V185" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M310 247 V263 H140 V282" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M380 247 V282" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M450 247 V263 H620 V282" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M140 344 V357 H27 V216 H245" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="100" y="211" font-size="11" text-anchor="middle" fill="#526477" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">Refine</text>
+<path d="M620 344 V357 H733 V216 H515" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="667" y="211" font-size="11" text-anchor="middle" fill="#526477" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">Inspect</text>
+<path d="M380 344 V393" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M515 240 H503 V380 H470 V393" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="546" y="380" font-size="11" text-anchor="middle" fill="#526477" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">Finalize</text>
+<rect x="245" y="104" width="270" height="52" rx="8" fill="#f4f6f8" stroke="#738397" stroke-width="1.2"/>
+<text x="380" y="126" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Initial clinical shortlist</text>
+<text x="380" y="143" font-size="11" text-anchor="middle" fill="#526477">Hybrid retrieval</text>
+<rect x="245" y="185" width="270" height="62" rx="8" fill="#fff5e4" stroke="#ad7935" stroke-width="1.2"/>
+<text x="380" y="212" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Optional reasoning step</text>
+<text x="380" y="229" font-size="11" text-anchor="middle" fill="#526477">Bounded calls · time and cost guard</text>
+<rect x="35" y="282" width="210" height="62" rx="8" fill="#eef4fb" stroke="#4877a6" stroke-width="1.2"/>
+<text x="140" y="309" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">search_icd11()</text>
+<text x="140" y="326" font-size="11" text-anchor="middle" fill="#526477">Refine diagnostic query</text>
+<rect x="275" y="282" width="210" height="62" rx="8" fill="#eef4fb" stroke="#4877a6" stroke-width="1.2"/>
+<text x="380" y="309" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">get_code_details()</text>
+<text x="380" y="326" font-size="11" text-anchor="middle" fill="#526477">Definition and exclusions</text>
+<rect x="515" y="282" width="210" height="62" rx="8" fill="#eef4fb" stroke="#4877a6" stroke-width="1.2"/>
+<text x="620" y="309" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">get_related_codes()</text>
+<text x="620" y="326" font-size="11" text-anchor="middle" fill="#526477">Parent · child · sibling</text>
+<rect x="245" y="393" width="270" height="52" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="380" y="415" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">validate_codes()</text>
+<text x="380" y="432" font-size="11" text-anchor="middle" fill="#526477">Allowlist → top 3</text>
+</svg>

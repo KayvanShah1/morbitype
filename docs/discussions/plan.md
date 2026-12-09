@@ -33,6 +33,8 @@ Proposed files: data_integration/pyproject.toml, README.md, src/data_integration
 
 ## P1 — Hybrid retrieval
 
+[Hybrid retrieval diagram](diagrams/hybrid-retrieval.svg) · [Hardware allocation diagram](diagrams/hardware-acceleration.svg)
+
 - [ ] Start multilingual E5 small, model revision pinned. Generate normalized corpus embeddings once; query uses identical model/pooling/prefix. Verify CPU; optional OpenVINO NPU/GPU locally, timebox debugging to 15 minutes. Use CPU if unavailable.
 - [ ] Persist FAISS IndexFlatIP and BM25S, mapping and manifest. Load once, validate fingerprint and model/index consistency. Package artifacts and weights in image or repo without runtime download; respect size/licence.
 - [ ] Fuse unique code rankings via RRF, compare full-note and diagnosis-focused queries. Use starting top 30–50 each, 20–30 fused. Evaluate recall@k, exact-match score, latency and memory. Stop adding models if gains are not justified.
@@ -40,6 +42,8 @@ Proposed files: data_integration/pyproject.toml, README.md, src/data_integration
 Proposed files: src/morbitype/embeddings.py, retrieval.py, taxonomy.py; data_integration indexing command or scripts/build_index.py; artifacts manifest, indexes, model weights or Docker build download; tests/test_retrieval.py. Use one shared encoder implementation.
 
 ## P1 — Optional LLM ranking
+
+[Clinical ranking diagram](diagrams/clinical-ranking.svg) · [Fallback diagram](diagrams/fallback-workflow.svg)
 
 - [ ] Select actual available inexpensive allowed model with verified token pricing; use direct SDK and structured output. Local development may use Groq/Gemini on appropriate data only; grading config must reject non-allowed endpoints.
 - [ ] Compute local prediction first. Pass note and compact candidate metadata; select evidence-supported diagnosis, distinguish negation/history/uncertainty, specificity and residual codes. Validate against candidate set and authoritative allowlist; fill valid missing slots from local rank.

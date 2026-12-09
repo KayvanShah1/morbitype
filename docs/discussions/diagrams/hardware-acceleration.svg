@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" role="img" aria-labelledby="title desc" font-family="system-ui,Segoe UI,Arial,sans-serif"><title id="title">Hardware allocation | Development versus grading</title><desc id="desc">Local Intel NPU/GPU may accelerate compatible models; CPU inference and persisted model artifacts are required for grading.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#68788a"/></marker></defs><rect x="1" y="1" width="758" height="428" rx="14" fill="#fff" stroke="#d7dee7"/>
+<text x="24" y="32" font-size="20" font-weight="650" fill="#203047">Hardware allocation | Development versus grading</text>
+<text x="24" y="53" font-size="10" letter-spacing="1.2" fill="#617185">PROPOSED DESIGN · NOT IMPLEMENTED OR BENCHMARKED</text>
+<rect x="18" y="70" width="724" height="215" rx="10" fill="#eef4fb" fill-opacity=".55" stroke="#4877a6" stroke-dasharray="5 4"/>
+<text x="30" y="90" font-size="12" font-weight="650" fill="#425770">LOCAL DEVELOPMENT · INTEL CORE ULTRA 9 386H</text>
+<rect x="18" y="306" width="724" height="106" rx="10" fill="#edf7f2" fill-opacity=".55" stroke="#43836b" stroke-dasharray="5 4"/>
+<text x="30" y="326" font-size="12" font-weight="650" fill="#425770">GRADING · 8 CPUs / 16 GB RAM / NO GPU</text>
+<path d="M145 230 V253 H203 V340" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M379 230 V253 H203" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="295" y="250" font-size="11" text-anchor="middle" fill="#526477" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">Same artifacts</text>
+<path d="M614 230 V265 H203 V340" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="514" y="263" font-size="11" text-anchor="middle" fill="#526477" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">Same artifacts</text>
+<rect x="38" y="108" width="215" height="122" rx="8" fill="#f4f6f8" stroke="#738397" stroke-width="1.2"/>
+<text x="145.5" y="149" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">CPU</text>
+<text x="145.5" y="166" font-size="11" text-anchor="middle" fill="#526477">WHO ingestion · BM25</text>
+<text x="145.5" y="181" font-size="11" text-anchor="middle" fill="#526477">FAISS · RRF · validation</text>
+<text x="145.5" y="196" font-size="11" text-anchor="middle" fill="#526477">Portable encoder fallback</text>
+<rect x="272" y="108" width="215" height="122" rx="8" fill="#eef4fb" stroke="#4877a6" stroke-width="1.2"/>
+<text x="379.5" y="149" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Intel NPU</text>
+<text x="379.5" y="166" font-size="11" text-anchor="middle" fill="#526477">OpenVINO compatible model</text>
+<text x="379.5" y="181" font-size="11" text-anchor="middle" fill="#526477">Embedding / optional rerank</text>
+<text x="379.5" y="196" font-size="11" text-anchor="middle" fill="#526477">Compile and benchmark first</text>
+<rect x="507" y="108" width="215" height="122" rx="8" fill="#eef4fb" stroke="#4877a6" stroke-width="1.2"/>
+<text x="614.5" y="149" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Integrated GPU</text>
+<text x="614.5" y="166" font-size="11" text-anchor="middle" fill="#526477">Alternative acceleration</text>
+<text x="614.5" y="181" font-size="11" text-anchor="middle" fill="#526477">If supported and faster</text>
+<text x="614.5" y="196" font-size="11" text-anchor="middle" fill="#526477">Same model revision</text>
+<rect x="38" y="340" width="330" height="52" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="203" y="362" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">CPU-only local inference</text>
+<text x="203" y="379" font-size="11" text-anchor="middle" fill="#526477">All models and indexes packaged</text>
+<rect x="393" y="340" width="330" height="52" rx="8" fill="#fff5e4" stroke="#ad7935" stroke-width="1.2"/>
+<text x="558" y="362" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Optional hosted LLM</text>
+<text x="558" y="379" font-size="11" text-anchor="middle" fill="#526477">OpenAI / Anthropic · $1 total</text>
+<text x="35" y="278" font-size="11" fill="#526477">NPU availability is reported; model compatibility and throughput remain unverified.</text>
+</svg>

@@ -33,6 +33,12 @@ The user has selected a uv workspace with a separate data_integration package an
 - [VirtuTA retrieval](https://github.com/KayvanShah1/VirtuTA/blob/main/data_ingestion/vector_search.py): retrieval-to-grounded-context pattern; do not carry runtime Atlas, Vertex or LangChain dependencies.
 - Prior discussions: USC ISI structure-aware retrieval and thresholds, semantic cache exact cosine, Mercor reproducible evaluation. These were not independently re-inspected for this document. Do not import confidential employer/client code.
 
+## Optional bounded tool calling
+
+![Bounded tool-assisted coding workflow](diagrams/tool-calling-workflow.svg)
+
+This is a deferred alternative to the single-call baseline, not a requirement. Local tools operate on packaged taxonomy and indexes; introduce additional calls only after recall and ranking evaluation.
+
 ## Failure-driven choices
 
 ```mermaid

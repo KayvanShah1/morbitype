@@ -41,6 +41,10 @@ Fix project-root discovery for installed package/container (explicit project/dat
 
 ## Proposed architecture
 
+![End-to-end architecture](diagrams/end-to-end-architecture.svg)
+
+*Illustration of the proposed build/runtime boundary; not a depiction of implemented features.*
+
 ```mermaid
 flowchart TD
   subgraph Build["Offline ingestion / image build"]
@@ -79,6 +83,8 @@ flowchart TD
 
 ### Ingestion and indexing
 
+![WHO offline data integration](diagrams/data-integration.svg)
+
 Use the existing data_integration package for WHO OAuth client credentials, pooled HTTP, bounded concurrency, timeouts/retries, token reuse/refresh, resumable cache and version-pinned entity retrieval. User reports having WHO credentials/client locally; inspect before writing another client. Verify actual API response schema and licence against official docs. Join to supplied codes and preserve original files. Missing metadata falls back to titles. Track failures, coverage, release/language and source provenance.
 
 Suggested normalized entity fields: code, title, URI, chapter, leaf/residual flags, depth, definitions, synonyms/index terms, inclusion/exclusion terms, parent/child relationships where available. Treat exclusions separately from positive retrieval content. An ICD category is the initial retrieval unit, not arbitrary chunks. If one embedding per code loses synonyms, consider per-term embeddings aggregated by code. Retain hierarchy for specificity; never force a child or residual code without evidence.
@@ -87,11 +93,17 @@ Index artifact manifest: corpus fingerprint, release, model ID/revision, text co
 
 ### Retrieval and ranking
 
+![Hybrid retrieval and optional reranking](diagrams/hybrid-retrieval.svg)
+
+![Clinical code selection](diagrams/clinical-ranking.svg)
+
 Baseline: title-only BM25, then enriched BM25. Candidate hybrid: BM25S plus FAISS IndexFlatIP with unit-normalized multilingual E5 small embeddings, RRF (starting k=60). Start with top 30–50 per retriever, fused shortlist 20–30; evaluate recall at 10/20/50 and avoid treating fusion scores as calibrated confidence. Compare full note and diagnosis section queries; do not erase evidence or negation. Character n-grams or abbreviation mappings are potential additions if errors justify them.
 
 E5 requires query/passage prefixes. Use identical encoder revision, pooling, truncation and normalization for corpus and query. For ~18k categories, exact dense search is sufficient. Chroma is an alternative, not a requirement. Optional cross-encoder can improve local ordering only if measured benefit exceeds CPU cost. LLM receives original note plus compact candidate code/title and relevant details. It distinguishes current diagnosis, history, negation, uncertainty, specificity and unspecified codes; output is bounded and validated. A retrieved shortlist can miss the gold code: diagnose recall before prompt changes. If needed, try a bounded search refinement, not an unrestricted agent loop.
 
 ### Runtime sequence and failure handling
+
+![Deterministic fallback workflow](diagrams/fallback-workflow.svg)
 
 ```mermaid
 sequenceDiagram
@@ -118,6 +130,8 @@ sequenceDiagram
 Build time may use network; runtime model calls only api.openai.com/api.anthropic.com via HTTPS_PROXY. API keys supplied during grading; no key still yields prediction. Reserve time and spend, bound output including reasoning tokens, count retry costs conservatively and disable optional calls before caps. Default to one model call; keep provider/model configurable, confirm live pricing/access. Never log clinical text or credentials.
 
 ### Local hardware versus grading
+
+![Hardware acceleration and CPU portability](diagrams/hardware-acceleration.svg)
 
 Local Intel Core Ultra 9 386H with Windows-detected NPU: optional OpenVINO CPU/GPU/NPU selection; actual compilation and throughput unverified. Benchmark warm vs cold on representative texts. Fixed input shapes may be needed. Timebox experimentation and use CPU when necessary. Docker must use CPU with all weights packaged; NPU is not a prerequisite.
 

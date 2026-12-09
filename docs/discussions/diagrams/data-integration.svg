@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 488" role="img" aria-labelledby="title desc" font-family="system-ui,Segoe UI,Arial,sans-serif"><title id="title">WHO data integration | Offline pipeline</title><desc id="desc">Versioned entity enrichment, resumable retrieval, normalization and artifact persistence; original MMS remains authoritative.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#68788a"/></marker></defs><rect x="1" y="1" width="758" height="486" rx="14" fill="#fff" stroke="#d7dee7"/>
+<text x="24" y="32" font-size="20" font-weight="650" fill="#203047">WHO data integration | Offline pipeline</text>
+<text x="24" y="53" font-size="10" letter-spacing="1.2" fill="#617185">PROPOSED DESIGN · NOT IMPLEMENTED OR BENCHMARKED</text>
+<rect x="18" y="70" width="724" height="332" rx="10" fill="#eef4fb" fill-opacity=".55" stroke="#4877a6" stroke-dasharray="5 4"/>
+<text x="30" y="90" font-size="12" font-weight="650" fill="#425770">BUILD TIME ONLY</text>
+<path d="M245 138 H262 V87 H616 V105" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M379 171 V205" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M616 171 V238 H482" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M379 271 V290 H142 V310" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M379 271 V310" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M379 290 H616 V310" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M142 376 V410 H280 V425" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M379 376 V425" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<path d="M616 376 V410 H480 V425" fill="none" stroke="#68788a" stroke-width="1.6" stroke-linejoin="round"  marker-end="url(#arrow)"/>
+<rect x="40" y="105" width="205" height="66" rx="8" fill="#eef4fb" stroke="#4877a6" stroke-width="1.2"/>
+<text x="142.5" y="126" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">WHO OAuth client</text>
+<text x="142.5" y="143" font-size="11" text-anchor="middle" fill="#526477">Token reuse · refresh</text>
+<text x="142.5" y="158" font-size="11" text-anchor="middle" fill="#526477">Pooled HTTP · retry</text>
+<rect x="277" y="105" width="205" height="66" rx="8" fill="#f4f6f8" stroke="#738397" stroke-width="1.2"/>
+<text x="379.5" y="126" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">MMS 2026-01 input</text>
+<text x="379.5" y="143" font-size="11" text-anchor="middle" fill="#526477">Code + URI + flags</text>
+<text x="379.5" y="158" font-size="11" text-anchor="middle" fill="#526477">Preserve supplied file</text>
+<rect x="514" y="105" width="205" height="66" rx="8" fill="#eef4fb" stroke="#4877a6" stroke-width="1.2"/>
+<text x="616.5" y="126" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Raw response cache</text>
+<text x="616.5" y="143" font-size="11" text-anchor="middle" fill="#526477">Resume where permitted</text>
+<text x="616.5" y="158" font-size="11" text-anchor="middle" fill="#526477">Provenance + failures</text>
+<rect x="277" y="205" width="205" height="66" rx="8" fill="#eef4fb" stroke="#4877a6" stroke-width="1.2"/>
+<text x="379.5" y="226" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Normalize / join</text>
+<text x="379.5" y="243" font-size="11" text-anchor="middle" fill="#526477">Code-keyed local entities</text>
+<text x="379.5" y="258" font-size="11" text-anchor="middle" fill="#526477">Missing metadata → title</text>
+<rect x="40" y="310" width="205" height="66" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="142.5" y="339" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">BM25S index</text>
+<text x="142.5" y="356" font-size="11" text-anchor="middle" fill="#526477">Titles + synonyms + terms</text>
+<rect x="277" y="310" width="205" height="66" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="379.5" y="339" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">E5 → FAISS index</text>
+<text x="379.5" y="356" font-size="11" text-anchor="middle" fill="#526477">Normalized vectors</text>
+<rect x="514" y="310" width="205" height="66" rx="8" fill="#edf7f2" stroke="#43836b" stroke-width="1.2"/>
+<text x="616.5" y="339" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Hierarchy + manifest</text>
+<text x="616.5" y="356" font-size="11" text-anchor="middle" fill="#526477">Release · model · mapping</text>
+<rect x="177" y="425" width="406" height="42" rx="8" fill="#f4f6f8" stroke="#738397" stroke-width="1.2"/>
+<text x="380" y="450" font-size="14" font-weight="650" text-anchor="middle" fill="#263a50">Pack licensed artifacts for offline inference</text>
+</svg>
