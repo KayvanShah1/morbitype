@@ -5,7 +5,7 @@ from math import isfinite
 from time import perf_counter
 
 from morbitype.ranking import ClinicalRanker, candidate_context
-from morbitype.retrieval import Candidate, load_encoder, retrieve_candidates
+from morbitype.retrieval import Candidate, load_encoder, retrieve_rankings, select_candidates
 from morbitype.settings import RankerSettings
 from morbitype.sql_templates import load_queries
 
@@ -58,12 +58,13 @@ class Predictor:
         text = text.encode("utf-8", errors="replace").decode("utf-8")
         started = perf_counter()
         mode = self.mode if self.mode != "auto" else ("union" if not self.ranker.disabled_reason else self.local_mode)
-        candidates = retrieve_candidates(
+        lexical, semantic = retrieve_rankings(self.connection, text, 50, mode=mode, encoder=self.encoder)
+        candidates = select_candidates(
             self.connection,
-            text,
+            lexical,
+            semantic,
             50,
             mode=mode,
-            encoder=self.encoder,
             lexical_weight=self.local_lexical_weight
             if self.mode == "auto" and mode == self.local_mode
             else self.lexical_weight,
@@ -71,12 +72,12 @@ class Predictor:
         )
         fallback = candidates
         if self.mode == "auto" and mode != self.local_mode:
-            fallback = retrieve_candidates(
+            fallback = select_candidates(
                 self.connection,
-                text,
+                lexical,
+                semantic,
                 50,
                 mode=self.local_mode,
-                encoder=self.encoder,
                 lexical_weight=self.local_lexical_weight,
                 semantic_weight=self.semantic_weight,
             )

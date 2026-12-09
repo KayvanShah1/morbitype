@@ -228,27 +228,28 @@ def test_predictor_api_failure_preserves_local_predictions(indexed, tmp_path, mo
 
 def test_auto_failure_preserves_configured_semantic_weight(indexed, tmp_path, monkeypatch):
     from morbitype.prediction import Predictor
-    from morbitype.retrieval import Candidate, fuse_candidates, union_candidates
+    from morbitype.retrieval import Candidate, fuse_candidates
     from morbitype.settings import RankerSettings
 
     lexical = [Candidate("ZZ02", lexical_rank=1), Candidate("ZZ01", lexical_rank=2)]
     semantic = [Candidate("QA00", semantic_rank=1), Candidate("ZZ01", semantic_rank=2)]
-    weights = []
+    modes = []
 
-    def retrieve(connection, text, limit, *, mode, encoder, lexical_weight, semantic_weight):
-        weights.append((mode, lexical_weight, semantic_weight))
-        if mode == "union":
-            return union_candidates(lexical, semantic)
-        return fuse_candidates(lexical, semantic, limit, lexical_weight=lexical_weight, semantic_weight=semantic_weight)
+    def retrieve(connection, text, limit, *, mode, encoder):
+        modes.append(mode)
+        return lexical, semantic
 
-    monkeypatch.setattr("morbitype.prediction.retrieve_candidates", retrieve)
+    monkeypatch.setattr("morbitype.prediction.retrieve_rankings", retrieve)
     monkeypatch.setattr("morbitype.prediction.load_encoder", lambda *args: None)
     with open_index(indexed) as connection:
         predictor = Predictor(connection, tmp_path, RankerSettings(_env_file=None), ranker="off", semantic_weight=0)
         predictor.local_lexical_weight = 3
         expected = predictor.predict("Type 2 sample disorder").codes
+        assert expected == [
+            candidate.code for candidate in fuse_candidates(lexical, semantic, 3, lexical_weight=3, semantic_weight=0)
+        ]
         predictor.ranker.disabled_reason = None
         monkeypatch.setattr(predictor.ranker, "rank", lambda *args: (None, "api_or_response_error"))
         assert predictor.predict("Type 2 sample disorder").codes == expected
-        assert weights == [("hybrid", 3, 0), ("union", 1, 0), ("hybrid", 3, 0)]
+        assert modes == ["hybrid", "union"]  # One retrieval per note, including the hosted path.
         predictor.close()

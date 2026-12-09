@@ -143,3 +143,11 @@
 - **Options** Treat enriched/Groq scores as submission evidence, expand repeated dev tuning, or publish bounded measurements with explicit artifact/provider/sample limits.
 - **Evidence** Paired Groq scores were 31.2/75 title-only and 52.1/75 enriched, with all 24 requests validated and no fallbacks. Estimated 300-note Groq costs were $0.347/$0.517, without cache discounts; actual allowed-provider usage is unknown. Both independent six-case runs reached 5/6 top-1. The final enriched run successfully rotated six distinct validated credentials. Parent specificity and missing cough candidates remained observed failures. All 42 tests passed; actual offline CLI and SDK proxy-failure runs retained full coverage and local scores. The original scorer remains unchanged with its pre-existing lint/format issues.
 - **Revisit** Verify actual allowed-model access and the grading proxy, then perform the deferred clean-clone Docker image test before submission. Evaluate broader independent cases before making a hidden-score estimate.
+
+## 2026-12-10 — Reuse retrieved rankings for hosted and local prediction
+
+- **Commit reference** Containing commit, parent `1c92110`.
+- **Decision** Group retrieval code into search and fusion modules. Reuse one lexical/semantic search result to construct both clinical candidate union and weighted local fallback. Preserve existing import and CLI contracts, stored artifacts and ranking weights.
+- **Options** Keep the existing repeated retrieval, or derive both rankings from the same candidate lists.
+- **Evidence** Source inspection found two calls to `retrieve_candidates` for each active automatic hosted prediction. The regression test now checks one retrieval per prediction and the same weighted fallback. Runtime verification is pending on the user's machine; no new score or latency is claimed.
+- **Revisit** Compare all 60 predictions and candidate lists with the previous baselines; inspect actual latency and fallback results.
