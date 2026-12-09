@@ -1,0 +1,39 @@
+[project]
+name = "morbitype"
+version = "0.1.0"
+description = "AI-assisted clinical note interpretation and ICD-11 code recommendation."
+readme = "README.md"
+authors = [
+    { name = "Kayvan Shah", email = "59110083+KayvanShah1@users.noreply.github.com" },
+]
+requires-python = ">=3.14"
+dependencies = ["pydantic>=2.10.0", "pydantic-settings>=2.0.0", "rich>=14.0.0"]
+
+[dependency-groups]
+dev = ["ipykernel>=7.1.0", "pytest>=9.0.0", "ruff>=0.14.9"]
+
+[project.scripts]
+morbitype = "morbitype:main"
+
+[tool.ruff]
+extend-include = ["*.ipynb"]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.format]
+docstring-code-format = true
+docstring-code-line-length = 120
+quote-style = "double"
+
+[tool.ruff.lint.pycodestyle]
+# Keep pycodestyle aligned with the formatter's line length.
+max-line-length = 120
+
+[tool.uv.workspace]
+members = [
+    "data_integration",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
