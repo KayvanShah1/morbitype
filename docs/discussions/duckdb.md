@@ -8,6 +8,47 @@ This document preserves the two questions raised during design discussions and t
 
 **Yes, as an alternative embedded knowledge store and retrieval engine.** It could consolidate taxonomy, hierarchy, lexical retrieval, exact semantic retrieval, rank fusion and evaluation queries into one database. The embedding model and clinical decision logic would remain separate. It is not necessary to adopt DuckDB 2.0-specific features to achieve this design.
 
+
+| Capability | DuckDB option | Relevance |
+|---|---|---|
+| Data ingestion | JSON, nested types, SQL transforms | Normalize WHO responses; retain provenance |
+| Taxonomy storage | Persistent tables, lists, JSON | Store titles, synonyms, definitions and metadata |
+| Hierarchy | Relationship table + recursive CTE | Parent, child, sibling and ancestor lookups |
+| Lexical retrieval | FTS extension, BM25 | Candidate generation |
+| Dense retrieval | Fixed-size FLOAT arrays and cosine functions | Exact scan without extra extension |
+| ANN retrieval | Optional VSS extension, HNSW | Consider only when scale or latency warrants |
+| Fusion | SQL rank windows and aggregation | RRF across lexical and semantic candidates |
+| Evaluation | SQL joins and aggregates | Recall, latency and error analysis; official scorer unchanged |
+| Embeddings and clinical ranking | External local encoder / optional LLM | DuckDB does not replace these |
+
+### DuckDB could replace FAISS and BM25S
+
+![Side-by-side comparison of the existing proposed architecture and the DuckDB alternative](diagrams/duckdb-replace-faiss-bm25s.svg)
+
+*Left: separate storage, indexes and retrieval libraries. Right: a single persistent knowledge base and retrieval engine.*
+
+DuckDB supports BM25 through its [FTS extension](https://duckdb.org/docs/stable/core_extensions/full_text_search) and vector similarity through [native array functions](https://duckdb.org/docs/current/sql/functions/array) and the optional [VSS extension](https://duckdb.org/docs/2.0/core_extensions/vss). This alternative would consolidate the taxonomy, hierarchy, FTS/BM25, exact vector search and SQL rank fusion, leaving the embedding encoder and clinical ranking model separate.
+
+```mermaid
+flowchart LR
+    subgraph Existing["Existing proposed architecture"]
+        direction TB
+        W1["WHO data"] --> J["JSONL corpus"]
+        J --> B["BM25S"]
+        J --> F["FAISS"]
+        B --> R["Python RRF"]
+        F --> R
+        R --> L1["LLM ranking"]
+    end
+    subgraph Alternative["DuckDB alternative"]
+        direction TB
+        W2["WHO data"] --> DB[("DuckDB 2.0<br/>Taxonomy + hierarchy<br/>FTS / BM25<br/>Exact vector search<br/>SQL rank fusion")]
+        DB --> L2["LLM ranking"]
+    end
+```
+
+The simpler side-by-side diagram above reconstructs the original conversation illustration, with the same component labels and grouping. The expanded comparison below retains the additional validation and fallback detail from the later design.
+
 ![Separate retrieval components versus DuckDB](diagrams/duckdb-alternatives.svg)
 
 ```mermaid
@@ -31,17 +72,6 @@ flowchart LR
   P --> O["Validate and emit JSONL"]
 ```
 
-| Capability | DuckDB option | Relevance |
-|---|---|---|
-| Data ingestion | JSON, nested types, SQL transforms | Normalize WHO responses; retain provenance |
-| Taxonomy storage | Persistent tables, lists, JSON | Store titles, synonyms, definitions and metadata |
-| Hierarchy | Relationship table + recursive CTE | Parent, child, sibling and ancestor lookups |
-| Lexical retrieval | FTS extension, BM25 | Candidate generation |
-| Dense retrieval | Fixed-size FLOAT arrays and cosine functions | Exact scan without extra extension |
-| ANN retrieval | Optional VSS extension, HNSW | Consider only when scale or latency warrants |
-| Fusion | SQL rank windows and aggregation | RRF across lexical and semantic candidates |
-| Evaluation | SQL joins and aggregates | Recall, latency and error analysis; official scorer unchanged |
-| Embeddings and clinical ranking | External local encoder / optional LLM | DuckDB does not replace these |
 
 ### How would the schema look?
 
