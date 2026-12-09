@@ -33,12 +33,12 @@ Proposed files: data_integration/pyproject.toml, README.md, src/data_integration
 
 ## P1 — Hybrid retrieval
 
-Alternative: [DuckDB + FTS + native cosine, optional VSS](duckdb.md). If retrieval is not already implemented, timebox a small comparison and select one backend using scorer, recall, latency and offline packaging evidence. Do not require a migration or VSS for submission.
+Selected persistent store: [DuckDB 2.0](duckdb.md). Start with FTS + native exact cosine. Optionally timebox a comparison against startup-built FAISS IndexFlatIP on the same vectors; keep one shared ranking pipeline. VSS is deferred. Do not block a runnable submission on the comparison.
 
 [Hybrid retrieval diagram](diagrams/hybrid-retrieval.svg) · [Hardware allocation diagram](diagrams/hardware-acceleration.svg)
 
 - [ ] Start multilingual E5 small, model revision pinned. Generate normalized corpus embeddings once; query uses identical model/pooling/prefix. Verify CPU; optional OpenVINO NPU/GPU locally, timebox debugging to 15 minutes. Use CPU if unavailable.
-- [ ] Persist FAISS IndexFlatIP and BM25S, mapping and manifest. Load once, validate fingerprint and model/index consistency. Package artifacts and weights in image or repo without runtime download; respect size/licence.
+- [ ] Persist DuckDB taxonomy, relationships, FTS index, embeddings and manifest; package matching FTS extension and encoder weights during build. Load once, validate model/corpus consistency. If FAISS is tested, build IndexIDMap + IndexFlatIP from stable DuckDB vector IDs at startup, with native fallback and no separate persistent index. Measure startup, warm latency, peak memory and exact top-k agreement before enabling it.
 - [ ] Fuse unique code rankings via RRF, compare full-note and diagnosis-focused queries. Use starting top 30–50 each, 20–30 fused. Evaluate recall@k, exact-match score, latency and memory. Stop adding models if gains are not justified.
 
 Proposed files: src/morbitype/embeddings.py, retrieval.py, taxonomy.py; data_integration indexing command or scripts/build_index.py; artifacts manifest, indexes, model weights or Docker build download; tests/test_retrieval.py. Use one shared encoder implementation.

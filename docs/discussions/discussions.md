@@ -10,13 +10,13 @@ The user has selected a uv workspace with a separate data_integration package an
 
 ## Options considered
 
-See [DuckDB 2.0, FTS and VSS — detailed Q&A](duckdb.md) for the unified embedded database alternative, SQL examples, and SVG/Mermaid comparisons. It is a tentative alternative to FAISS/BM25S, not an implemented choice.
+See [DuckDB 2.0, FTS and VSS — detailed Q&A](duckdb.md) for the unified embedded database alternative, SQL examples, and SVG/Mermaid comparisons. DuckDB 2.0 is now selected as the persistent knowledge base; native exact retrieval is the proposed default, FAISS optional, and VSS deferred. The original alternatives remain for comparison.
 
 | Topic | Options discussed | Current working hypothesis / condition |
 |---|---|---|
 | Packaging | Hatchling vs uv_build; flat vs src | Retain current uv_build/src/workspace. Python 3.14 only if dependency wheels work; otherwise align all workspace Python constraints and lock to supported 3.12/3.13. |
 | Data source | Titles only, WHO hosted API, WHO local Docker, external datasets | Baseline titles immediately; use existing WHO credentials/client for version 2026-01 enrichment. Local WHO container alternative if hosted ingestion fails. Licensing and completeness are open. |
-| Retrieval | BM25, dense, hybrid; FAISS, Chroma, NumPy | BM25S + FAISS exact cosine and RRF proposed; user prefers FAISS/Chroma. NumPy exact scan is a valid fallback, not an extra service. FAISS does not perform lexical search itself. |
+| Retrieval | DuckDB FTS/native exact; optional FAISS or VSS; BM25S, Chroma, NumPy | User selected DuckDB 2.0. Start FTS + native exact cosine + RRF. FAISS IndexFlatIP can be built from stored vectors at startup if measured benefit; defer VSS. Historical BM25S and Chroma alternatives retained in the Q&A. |
 | Embeddings | multilingual E5 small/base, BGE-M3, SapBERT, MedCPT, Qwen3 | E5 small is proposed CPU-friendly multilingual baseline. Biomedical models may improve terminology but are often English-centric or trained for other tasks; compare only if recall fails. BGE-M3 sparse/dense or Qwen3 optional, heavier. |
 | Reranking | RRF, dedicated cross-encoder, LLM | RRF is fusion, not semantic reranking. Single structured LLM ranking proposed after retrieval; BGE reranker v2 M3, MiniLM or MedCPT only if improvement is measurable. Cross-encoder relevance is not equivalent to correct primary diagnosis. |
 | LLM development | Groq GPT-OSS 120B/20B, Gemini Flash/Flash-Lite, Vertex | Groq free tier or Gemini development-only, use appropriately de-identified/synthetic notes; confirm current quotas and models. No free-tier provider is promised. |

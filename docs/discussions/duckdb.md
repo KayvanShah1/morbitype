@@ -1,8 +1,8 @@
 # DuckDB 2.0 — retrieval and knowledge-base alternatives
 
-**Status:** discussion / proposed alternative, 2026-12-09. Not selected or implemented. No benchmark has been run. [Assessment brief](../BRIEF.md) remains authoritative. See [architecture](architecture.md), [discussions](discussions.md) and [plan](plan.md).
+**Status:** discussion and design direction, 2026-12-09. DuckDB 2.0 selected by the user as the persistent knowledge base; native exact retrieval is the proposed default, FAISS optional, VSS deferred. Implementation and benchmarks are pending. [Assessment brief](../BRIEF.md) remains authoritative. See [architecture](architecture.md), [discussions](discussions.md) and [plan](plan.md).
 
-This document preserves the two questions raised during design discussions and the engineering reasoning behind the answers. DuckDB 2.0 LTS was released on October 21, 2026; the official release page also lists 2.0.1. Pin and test the actual Python client and matching extension binaries rather than assuming the engine and client have identical version numbers.
+This document preserves the questions raised during design discussions and the engineering reasoning behind the answers. DuckDB 2.0 LTS was released on October 21, 2026; the official release page also lists 2.0.1. Pin and test the actual Python client and matching extension binaries rather than assuming the engine and client have identical version numbers.
 
 ## Q1. Is DuckDB 2.0 useful here?
 
@@ -335,7 +335,198 @@ If retrieval work has not already progressed, timebox a small DuckDB spike: load
 
 Packaging: use a pinned DuckDB client/engine version, preinstall FTS (and VSS only if needed) for the Linux image architecture and service user's extension directory, verify local LOAD without network, disable implicit extension installation/autoload where appropriate after explicit loading, and keep database/model artifacts available from a clean clone. Keep a local fallback even when an extension fails to load, such as simple title search and native dense retrieval if available. The runtime constraints remain 8 CPUs, 16 GB, 300 notes / 60 minutes, $1 total API spend and only allowed OpenAI/Anthropic APIs via HTTPS_PROXY. Do not introduce a database service.
 
-**Decision status:** proposed DuckDB + FTS + exact as an alternative, VSS optional. Record a real choice in DECISIONS.md only after implementation evidence. No SQL was executed, no compatibility or performance was benchmarked, and no existing dependency or architecture was replaced by this document.
+**Decision status (updated):** DuckDB 2.0 is selected as the persistent knowledge base. FTS + native exact retrieval is the initial direction; FAISS is a candidate accelerator and VSS is deferred. See Q5. Record a real choice in DECISIONS.md only after implementation evidence. No SQL was executed, no compatibility or performance was benchmarked, and no existing dependency or architecture was replaced by this document.
+
+## Q5. Would FAISS on top of DuckDB be better?
+
+DuckDB 2.0 is now the user-selected persistent knowledge base. FAISS is not necessarily a competing database: it can be an interchangeable in-memory dense-search accelerator over the same stored vectors. Native DuckDB exact cosine is the proposed default; FAISS is optional pending a small benchmark. Defer VSS for now. None of these performance assumptions has been measured on Morbitype.
+
+### Three architectural options
+
+![Three retrieval architectures: DuckDB native, DuckDB with FAISS and DuckDB with VSS](diagrams/duckdb-faiss-vss-options.svg)
+
+```mermaid
+flowchart LR
+    subgraph A["A — DuckDB only"]
+        direction TB
+        A0["Taxonomy, hierarchy and embeddings"] --> A1["FTS / BM25"]
+        A0 --> A2["Native exact cosine"]
+        A1 --> A3["SQL RRF"]
+        A2 --> A3
+    end
+    subgraph B["B — DuckDB + FAISS"]
+        direction TB
+        B0["DuckDB — persistent source of truth"] --> B1["DuckDB FTS"]
+        B0 --> B2["FAISS IndexFlatIP + IDMap"]
+        B1 --> B3["RRF"]
+        B2 --> B3
+    end
+    subgraph C["C — DuckDB + VSS"]
+        direction TB
+        C0["Taxonomy, hierarchy and embeddings"] --> C1["FTS / BM25"]
+        C0 --> C2["VSS / HNSW"]
+        C1 --> C3["SQL RRF"]
+        C2 --> C3
+    end
+    A3 --> R["Shared clinical ranking, fallback and validation"]
+    B3 --> R
+    C3 --> R
+```
+
+- **Option A — DuckDB only:** unified storage, lexical search, exact dense search and SQL fusion; minimum dependencies.
+- **Option B — DuckDB + FAISS:** DuckDB persists taxonomy, relationships, vectors and metadata. FAISS provides specialized CPU vector search over an in-memory index, built from DuckDB at startup.
+- **Option C — DuckDB + VSS:** integrated HNSW approximate search. Adds an extension and an index lifecycle; persistent HNSW is experimental as noted in Q2.
+
+| Feature | DuckDB native | DuckDB + FAISS | DuckDB + VSS |
+|---|---|---|---|
+| Dense search | Exact scan | Exact IndexFlatIP or optional ANN index | Approximate HNSW |
+| Optimization | SQL execution | Specialized vector library, batched search | Graph-based ANN |
+| Additional dense dependency | None | faiss-cpu | VSS extension |
+| Index persistence | Not needed for exact scan | Optional separate file; not needed here | Experimental for HNSW |
+| Metadata filtering | SQL | Application integration / supported index filters | SQL subject to optimizer and index plan |
+| Hierarchy, lexical search, evaluation | DuckDB | DuckDB | DuckDB |
+| Deployment complexity | Lowest proposed | Additional native library and memory | Matching extension and index lifecycle |
+
+FAISS IndexFlatIP performs exhaustive inner-product search. For L2-normalized vectors this corresponds to cosine similarity. With identical embeddings and search constraints, DuckDB exact cosine and FAISS exact inner product should yield essentially the same ranks, subject to ties and floating-point precision. FAISS does not improve clinical reasoning or inherently improve recall over another exact search implementation. Its potential advantage is latency or batch throughput.
+
+### Can we avoid persisting a separate FAISS index?
+
+Yes. Persist one licensed corpus and vector snapshot in DuckDB, then construct the FAISS index once per process on startup. The supplied MMS list remains authoritative for valid diagnostic codes. DuckDB is the persistent serving source of truth; FAISS is derived state, never a second authoritative store.
+
+For one vector per code, extend the proposed category schema with a stable nonnegative unique BIGINT vector_id. Populate it deterministically during the build (for example, sorted canonical codes within the versioned corpus); never assign it on each unordered query. For multiple representations, keep vector_id and code in a separate embeddings table with unique representation identifiers. Record the corpus version, model revision, dimension, normalization and vector-to-code mapping in the database manifest.
+
+```sql
+-- Include this column in the initial schema (before population):
+-- vector_id BIGINT NOT NULL UNIQUE
+-- Each non-null embedding must map to exactly one stable vector_id.
+SELECT vector_id, code, embedding
+FROM icd11_categories
+WHERE embedding IS NOT NULL
+ORDER BY vector_id;
+```
+
+Illustrative startup code (not executed; verify client, FAISS wheels and imports in the selected Python environment):
+
+```python
+import duckdb
+import faiss
+import numpy as np
+
+conn = duckdb.connect("artifacts/icd11.duckdb", read_only=True)
+
+rows = conn.execute("""
+    SELECT vector_id, embedding
+    FROM icd11_categories
+    WHERE embedding IS NOT NULL
+    ORDER BY vector_id
+""").fetchall()
+
+if not rows:
+    raise ValueError("No embeddings available")
+
+ids = np.asarray([row[0] for row in rows], dtype=np.int64)
+vectors = np.ascontiguousarray([row[1] for row in rows], dtype=np.float32)
+
+if vectors.ndim != 2 or vectors.shape[1] != 384:
+    raise ValueError("Unexpected embedding dimensions")
+if not np.isfinite(vectors).all() or np.any(np.linalg.norm(vectors, axis=1) == 0):
+    raise ValueError("Invalid embeddings")
+if len(np.unique(ids)) != len(ids) or np.any(ids < 0):
+    raise ValueError("Invalid vector IDs")
+
+faiss.normalize_L2(vectors)
+index = faiss.IndexIDMap(faiss.IndexFlatIP(vectors.shape[1]))
+index.add_with_ids(vectors, ids)
+
+def dense_search(query_embedding, top_k=50):
+    query = np.ascontiguousarray(
+        np.asarray(query_embedding, dtype=np.float32).reshape(1, -1)
+    )
+    if query.shape[1] != vectors.shape[1] or not np.isfinite(query).all():
+        raise ValueError("Invalid query embedding")
+    if np.linalg.norm(query) == 0:
+        raise ValueError("Zero query embedding")
+    faiss.normalize_L2(query)
+    scores, vector_ids = index.search(query, min(top_k, index.ntotal))
+    return [(int(i), float(s)) for i, s in zip(vector_ids[0], scores[0]) if i >= 0]
+```
+
+Look up returned vector IDs in DuckDB to recover codes and metadata. Preserve scores/rank when joining; SQL IN does not guarantee result ordering. Deduplicate codes before RRF if multiple vectors per category are used. Keep query encoder identical across backends. Load FTS from the packaged local extension directory; no runtime extension download. FAISS index initialization may fall back to native cosine if the dependency, vector manifest or allocation fails; if embeddings themselves are invalid, use lexical retrieval instead. Do not reuse a stale FAISS index after changing the corpus. Avoid extra persistent index files or code-mapping JSON. Release temporary fetch/NumPy buffers when no longer needed; index memory is additional to DuckDB storage and model memory.
+
+### When would FAISS become useful?
+
+For 18,375 categories, one 384-dimensional float32 vector per code occupies about 26.9 MiB before database overhead. The general formula is category_count × vectors_per_category × dimension × 4 bytes. The conversation's interactive estimator is represented here as a static table for reproducible documentation.
+
+| Vectors per code | Total vectors | 384 dims | 768 dims | 1024 dims |
+|---:|---:|---:|---:|---:|
+| 1 | 18,375 | 26.9 MiB | 53.8 MiB | 71.8 MiB |
+| 5 | 91,875 | 134.6 MiB | 269.2 MiB | 358.9 MiB |
+| 10 | 183,750 | 269.2 MiB | 538.3 MiB | 717.8 MiB |
+| 50 | 918,750 | 1.31 GiB | 2.63 GiB | 3.50 GiB |
+
+Separate representations for titles, synonyms, definitions, inclusion terms, abbreviations and multilingual text are possible but not required. Larger corpora and batches make a specialized search engine more attractive; exact FAISS still scales linearly with vector count. These figures exclude additional copies, index metadata, Python objects and model weights. Prefer one vector per code until retrieval failure analysis justifies more.
+
+### How should the software support both backends?
+
+![Interchangeable vector retrieval interface](diagrams/duckdb-vector-retriever-interface.svg)
+
+```mermaid
+classDiagram
+    class VectorRetriever {
+        <<interface>>
+        +search(query, top_k)
+    }
+    class DuckDBVectorRetriever {
+        +search(query, top_k)
+    }
+    class FAISSVectorRetriever {
+        +load_from_duckdb()
+        +search(query, top_k)
+    }
+    class HybridRetriever {
+        +lexical_search()
+        +semantic_search()
+        +fuse_rankings()
+    }
+    class DuckDBKnowledgeBase {
+        +get_code_details()
+        +get_related_codes()
+        +validate_codes()
+    }
+    VectorRetriever <|.. DuckDBVectorRetriever
+    VectorRetriever <|.. FAISSVectorRetriever
+    HybridRetriever --> VectorRetriever
+    HybridRetriever --> DuckDBKnowledgeBase
+    FAISSVectorRetriever --> DuckDBKnowledgeBase
+    DuckDBVectorRetriever --> DuckDBKnowledgeBase
+```
+
+A small common search contract can return ordered candidates with stable code IDs, score and rank. Keep one hybrid retrieval, RRF, clinical ranking and validation path. For DuckDB-native retrieval, SQL RRF is convenient; for FAISS, pass the returned IDs/ranks into SQL or use the same small fusion routine for both. Do not implement two independent pipelines.
+
+```dotenv
+# Default
+VECTOR_BACKEND=duckdb
+# Optional benchmark / acceleration:
+# VECTOR_BACKEND=faiss
+```
+
+A Python protocol or two functions with a shared signature are enough; do not build an abstraction framework before the native path works. FAISS is an optional dependency, not a mandatory import on the native path.
+
+### What is the current recommendation?
+
+| Component | Direction |
+|---|---|
+| Persistent knowledge base | DuckDB 2.0 (user selected) |
+| Lexical retrieval | DuckDB FTS |
+| Default dense retrieval | Native exact cosine |
+| Optional dense acceleration | FAISS IndexFlatIP + IndexIDMap, built at startup |
+| ANN / VSS | Deferred |
+| Fusion | Shared RRF, SQL when convenient |
+| Hierarchy and tools | DuckDB SQL |
+| Embeddings | Multilingual E5 Small |
+| Model acceleration | OpenVINO, CPU grading / optional local NPU |
+
+Timebox a small comparison, not a full ablation study. Use the same frozen corpus, model revision, query embeddings, top-k and thread limits. Compare startup time, warm p50/p95 and batch throughput, peak RSS, exact top-k overlap (with explicit tie handling), gold recall@10/20/50, official scorer top-1/top-3, offline build and run. Separate encoder time from search time. Use the 60 dev notes for the quick comparison and the independent cases for generalisation. Test the 8-CPU / 16-GB grading profile. Do not migrate just for a marginal improvement; retain native exact if it is fast enough. No measured winner yet.
 
 ## Official references
 
@@ -344,5 +535,6 @@ Packaging: use a pinned DuckDB client/engine version, preinstall FTS (and VSS on
 - [Array functions](https://duckdb.org/docs/current/sql/functions/array).
 - [VSS extension (2.0)](https://duckdb.org/docs/2.0/core_extensions/vss).
 - [DuckDB text analytics example](https://duckdb.org/2025/06/13/text-analytics).
+- [FAISS indexes](https://github.com/facebookresearch/faiss/wiki/Faiss-indexes) and [metric types and distances](https://github.com/facebookresearch/faiss/wiki/MetricType-and-distances).
 
 Public search results confirmed release, FTS/BM25, native cosine and experimental VSS support; direct 2.0 extension page retrieval was unavailable in the documentation session. Verify full pinned-version syntax and settings before implementation.

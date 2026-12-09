@@ -5,3 +5,5 @@ These editable, self-contained SVG illustrations reconstruct the visual concepts
 The [DuckDB Q&A](../duckdb.md) includes three additional SVGs: duckdb-alternatives.svg, duckdb-exact-vs-vss.svg and duckdb-pipeline.svg. These describe an optional retrieval backend.
 
 [duckdb-replace-faiss-bm25s.svg](duckdb-replace-faiss-bm25s.svg) preserves the original compact side-by-side conversation layout in addition to the expanded comparison.
+
+[duckdb-faiss-vss-options.svg](duckdb-faiss-vss-options.svg) compares the three dense backends. [duckdb-vector-retriever-interface.svg](duckdb-vector-retriever-interface.svg) describes a shared retrieval interface. Prior illustrations are retained.

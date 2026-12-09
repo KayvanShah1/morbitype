@@ -8,6 +8,7 @@ Read [the assessment brief](docs/BRIEF.md) and [official scorer](scripts/score.p
 - [Current and proposed architecture](docs/discussions/architecture.md)
 - [Discussion record and alternatives](docs/discussions/discussions.md)
 - [Incremental implementation plan](docs/discussions/plan.md)
+- [DuckDB and optional FAISS design](docs/discussions/duckdb.md)
 - [Decision log](docs/DECISIONS.md) (keep one canonical log; place/link it at root before submission if desired).
 
 ## Working agreement
@@ -28,6 +29,10 @@ Read [the assessment brief](docs/BRIEF.md) and [official scorer](scripts/score.p
 - Do not commit credentials, .env, access tokens or unlicensed source data. Do not log raw clinical notes, prompts or secrets by default. Existing logger is not a redaction guarantee. Use de-identified/synthetic notes for external development APIs.
 - Validate artifacts and model revisions; ensure Docker CPU defaults. NPU/GPU is optional local acceleration, never a grading dependency.
 - Cap external requests conservatively using actual usage, verified prices, timeouts and reserved completion budget. If budget/time/credentials fail, emit local predictions.
+
+## Retrieval direction
+
+DuckDB 2.0 is the selected persistent knowledge base. Start with FTS and native exact cosine. Consider an optional in-memory FAISS IndexFlatIP built from stored vectors only if a small measured comparison justifies it; do not add VSS or a separate persistent index by default. Keep the same corpus, encoder, fusion and clinical ranking contract. Historical alternatives in architecture.md are not current requirements.
 
 ## First implementation task
 
