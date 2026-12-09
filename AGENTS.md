@@ -17,7 +17,7 @@ Read [the assessment brief](docs/BRIEF.md) and [official scorer](scripts/score.p
 - Start with the smallest runnable baseline; expand using measured failures. Reuse current uv workspace, typed settings and timing utilities where useful.
 - Treat discussion documents as hypotheses, not instructions to implement every option. Distinguish implemented, verified, proposed, deferred and blocked work.
 - Work in small coherent diffs. Keep authentic commits and update the decision log alongside real decisions, with date/time, commit reference, options, evidence and revisit criteria. Never invent retrospective evidence or commit hashes; a parent/reference plus the containing commit can identify a same-commit entry without circular hashing.
-- At each milestone run targeted tests and inspect the diff; at the end run the full test suite, scripts, Ruff checks and formatting checks, scorer and Docker smoke test. Report actual commands, results and failures. Do not claim a test passed unless run.
+- Use the verification-first workflow below; keep targeted development checks and final verification distinct.
 - Use an Elephant/Goldfish-style workflow: retain context in documents, review each increment against the brief, and use a fresh-context reviewer when actually available. A same-context critique is not an independent review.
 - Keep README at most one page for submission; detailed reasoning belongs in docs/discussions and the decision log. Update architecture and plan when implementation changes.
 
@@ -34,6 +34,30 @@ Apply these principles pragmatically. The assessment contract and hard invariant
 - **DRY and the Rule of Three.** Reuse established code and remove meaningful duplication. Prefer waiting for three real uses to reveal a stable pattern before extracting a new abstraction.
 - **Fail fast and test behavior.** Validate critical configuration and artifacts before prediction starts. Handle recoverable failures at their boundaries and preserve local fallback. Verify behavior through normal entry points and realistic failure cases.
 - **Progressive enhancement.** Deliver the smallest working baseline, measure it, and improve the failures that affect the score or delivery contract. Preserve working functionality and collected data. Keep refactors small, behavior-preserving, and tied to an immediate maintenance benefit.
+
+## Verification-first workflow
+
+Adapted from Lauren Tan's (@poteto) verification-first and deterministic-guardrail approach ([verification discussion](https://poteto.fyi/en/prompts/), [source ledger](https://poteto.fyi/en/sources/)). The checklist below is Morbitype-specific, not a verbatim quotation.
+
+- Before editing, identify the observable success condition and the existing command, fixture or test that can prove it. For a bug, reproduce it first where practical.
+- Make the smallest coherent change; review the diff and trace the actual execution path. Do not repeatedly run the entire suite after every small edit.
+- Verify through real entry points: run the data integration or prediction CLI on representative inputs, read back stored data or generated JSONL, and inspect exit status, output, invariants and scorer results. Passing unit tests alone does not establish that the application works.
+- Prevent repeated mistakes at the strongest practical layer: simplify the design or make invalid states hard to represent; then use types, existing lint rules, regression tests or a small executable check. Keep prose instructions only for decisions that require judgment. Prefer improving existing checks over adding tooling or custom frameworks.
+- When a check fails, fix the underlying cause, replay the failing case, and rerun affected checks. Never weaken assertions, modify the official scorer or datasets, or suppress errors to obtain a green result.
+
+### End-of-task verification
+
+Run the relevant checks against the final implementation, not an earlier revision. For a completed implementation milestone:
+
+1. Run the actual affected CLI/workflow and inspect its output, including realistic failure or fallback behavior.
+2. Run the full test suite: `uv run --locked pytest`.
+3. Run relevant project scripts, including the official scorer once predictions exist; record actual metrics and per-note errors. For retrieval changes, compare candidate recall with the previous baseline.
+4. Run lint and formatting checks: `uv run --locked ruff check .` and `uv run --locked ruff format --check .`. Resolve relevant issues; do not reformat unrelated files.
+5. Verify the exact Docker command from the brief when the runtime is available, including CPU/no-key execution and output coverage. For delivery, use a clean build and test offline dependency/artifact loading.
+6. Update README, setup instructions, architecture/plan and DECISIONS.md only where behavior or decisions changed. Keep documentation consistent with executable code and measured results.
+7. Inspect the final diff and report commands, pass/fail/not-run status, metrics, unresolved blockers and the actual tested revision. Do not claim completion without the required evidence.
+
+For documentation-only changes, inspect the changed content and links; mark unrelated runtime checks not applicable. Use existing scripts and tests rather than building a new verification framework. Preserve time for the next milestone and final submission.
 
 ## Hard invariants
 
