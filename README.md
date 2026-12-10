@@ -1,4 +1,4 @@
-# Morbitype: Clinical coding from free-text notes
+# Morbitype: AI-assisted ICD-11 Clinical Coding
 
 [![ICD-11 MMS](https://img.shields.io/badge/ICD--11_MMS-2026--01-2563eb?style=flat-square)](https://icd.who.int/browse/2026-01/mms/en)
 [![Status](https://img.shields.io/badge/status-in_development-d97706?style=flat-square)](src/morbitype/README.md)
