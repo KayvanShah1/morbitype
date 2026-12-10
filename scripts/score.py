@@ -17,6 +17,7 @@ Rules:
   When a slice is empty (the dev set has no B), its share is reported but not used,
   and the dev score is shown out of the slices present.
 """
+
 import argparse
 import json
 import re
@@ -112,8 +113,7 @@ def main():
 
     if a.per_note:
         with open(a.per_note, "w", encoding="utf-8") as f:
-            for r in out:
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+            f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in out)
 
 
 if __name__ == "__main__":
