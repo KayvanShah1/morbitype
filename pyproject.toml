@@ -1,0 +1,37 @@
+[project]
+name = "morbitype"
+version = "0.3.0"
+description = "Experimental ICD-11 clinical coding and ranking"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.10,<3",
+    "pydantic-settings>=2.7,<3",
+    "rich>=13,<15",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=6,<8",
+    "pytest>=8,<10",
+    "ruff>=0.9,<1",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-include = ["*.ipynb"]
+
+[tool.ruff.format]
+docstring-code-format = true
