@@ -8,3 +8,4 @@ Read docs/BRIEF.md and scripts/score.py for the original coding objective. Prese
 - Keep secrets, raw clinical text, downloaded artifacts and caches out of logs and Git. Configure model caches explicitly; tests use temporary directories and mocked external services. No import-time directory creation.
 - Preserve provider key rotation when adding the optional LLM client; never commit credentials.
 - Make small coherent commits. Record actual choices and evidence in docs/DECISIONS.md. Run relevant workflows, tests, lint, formatting and documentation checks at the end of each completed milestone. Report failures and checks not run.
+- Keep external API clients in `morbitype.api`, offline dataset workflows in `morbitype.dataset`, and local encoders in `morbitype.models`. Reuse shared settings and utilities; scripts should be thin entry points.

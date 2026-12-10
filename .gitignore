@@ -236,3 +236,5 @@ __marimo__/
 !/data/raw/.gitkeep
 /data/processed/*
 !/data/processed/.gitkeep
+/data/embeddings/*
+!/data/embeddings/.gitkeep

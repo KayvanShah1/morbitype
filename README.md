@@ -9,8 +9,18 @@ uv sync
 uv run pytest
 ```
 
-Copy `.env.example` to `.env` only when configuring external services. Generated data goes under `data/raw/`, `data/processed/` and `artifacts/`; file logging is opt-in. Set `PROJECT_ROOT` to override the default workspace. Model libraries must be configured to use the project-local model directory when introduced.
+Copy `.env.example` to `.env` only when configuring external services. Generated data goes under `data/raw/`, `data/processed/`, `data/embeddings/` and `artifacts/`; file logging is opt-in. Set `PROJECT_ROOT` to override the default workspace. Model libraries must be configured to use the project-local model directory when introduced.
 
 ## Development
 
 Start with [the original brief](docs/BRIEF.md), the supplied datasets, [the official scorer](scripts/score.py), and the [experiment notebook](notebooks/01_encoder_experiments.ipynb). The scaffold implements typed settings and logging only; enrichment, embeddings, retrieval, ranking and inference are not implemented yet. Add dependencies only when needed. No Docker runtime or accuracy claims for this iteration yet.
+
+## Package layout
+
+- `morbitype.dataset`: offline ingestion, catalogue preparation, batch embedding generation.
+- `morbitype.models`: shared local encoder for offline and inference use.
+- `morbitype.api`: WHO and LLM provider clients, including future key rotation.
+- `morbitype.retrieval`, `ranking`, `pipeline`: inference stages.
+- `morbitype.settings` and `utils`: shared configuration and logging.
+
+Thin scripts will invoke the dataset modules once implemented. This is one Python distribution, not a multi-package workspace.
