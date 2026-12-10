@@ -10,6 +10,8 @@
 
 Morbitype is a clinical coding research project that aims to turn outpatient consultation notes into ranked ICD-11 diagnostic codes. It explores how medical terminology, biomedical language models and classification-aware ranking can help clinicians and coding teams translate free-text documentation into structured health information.
 
+![Morbitype — AI-assisted ICD-11 Clinical Coding](/assets/img/cover.png)
+
 ## Why Morbitype?
 
 Clinical notes describe the same condition in different ways: abbreviations, local terminology, symptoms, test results and narrative assessments. Coding requires more than finding a similar disease name; the selected category must reflect the diagnosis and level of specificity supported by the record. Incorrect or inconsistent coding can create downstream rework in reporting, billing and health records.
