@@ -46,3 +46,9 @@ flowchart LR
 - Treat candidate recall as a diagnostic metric and prioritize exact top-1 and top-3 accuracy.
 - No similarity thresholds, ranking weights or encoder choices are finalized; determine these from measured experiments.
 - The restart has no measured accuracy or runtime results yet. Revisit model compatibility and dependency choices when implementing the first encoder.
+
+### Agent instructions and verification
+
+- Restored durable engineering principles and verification-first guidance from both archival versions, adapted to the new subpackages and independent project scope.
+- Keep one root-level `AGENTS.md` for Codex discovery. Introduce nested files only when directory-specific requirements arise.
+- Separate targeted development checks from final milestone verification; record actual outcomes and blockers. Do not reinstate the archived retrieval strategy or obsolete submission requirements as mandatory implementation steps.
