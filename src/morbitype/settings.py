@@ -103,7 +103,7 @@ class CommonSettings(BaseProjectSettings):
     openai_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
 
-    def initialize_paths(self) -> None:
+    def model_post_init(self, __context, /) -> None:
         """Create configured workspace directories explicitly at startup."""
         for directory in (
             self.data_dir,
@@ -129,17 +129,13 @@ if __name__ == "__main__":
     from morbitype.utils.logger import get_logger
 
     settings = get_settings()
-    settings.initialize_paths()
 
     logger = get_logger("CommonSettings", settings)
-    logger.info("Project root detected: %s", settings.project_root)
-    logger.info("--- Loaded settings ---")
-    logger.info(
+    logger.debug("Project root detected: %s", settings.project_root)
+    logger.debug("--- Loaded settings ---")
+    logger.debug(
         "%s",
         pretty_repr(
-            settings.model_dump(
-                mode="json", exclude={"who_icd_api", "groq", "openai_api_key", "anthropic_api_key"}
-            )
+            settings.model_dump(mode="json", exclude={"who_icd_api", "groq", "openai_api_key", "anthropic_api_key"})
         ),
     )
-    logger.debug("Debug logging enabled")
