@@ -1,6 +1,5 @@
 """Shared project configuration, paths and environment settings."""
 
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -117,10 +116,7 @@ class CommonSettings(BaseProjectSettings):
             directory.mkdir(parents=True, exist_ok=True)
 
 
-@lru_cache(maxsize=1)
-def get_settings() -> CommonSettings:
-    """Load settings on first use without creating directories."""
-    return CommonSettings()
+settings = CommonSettings()
 
 
 if __name__ == "__main__":
@@ -128,13 +124,10 @@ if __name__ == "__main__":
 
     from morbitype.utils.logger import get_logger
 
-    settings = get_settings()
-
-    logger = get_logger("CommonSettings", settings)
-    logger.debug("Project root detected: %s", settings.project_root)
+    logger = get_logger("CommonSettings")
+    logger.debug(f"Project root detected: {settings.project_root}")
     logger.debug("--- Loaded settings ---")
     logger.debug(
-        "%s",
         pretty_repr(
             settings.model_dump(mode="json", exclude={"who_icd_api", "groq", "openai_api_key", "anthropic_api_key"})
         ),
