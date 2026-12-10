@@ -4,6 +4,8 @@ Experimental ICD-11 clinical coding project. Previous implementations and measur
 
 ## Setup
 
+Python 3.14, uv and the original uv_build backend.
+
 ```sh
 uv sync
 uv run pytest
@@ -13,7 +15,7 @@ Copy `.env.example` to `.env` only when configuring external services. Generated
 
 ## Development
 
-Start with [the original brief](docs/BRIEF.md), the supplied datasets, [the official scorer](scripts/score.py), and the [experiment notebook](notebooks/01_encoder_experiments.ipynb). The scaffold implements typed settings and logging only; enrichment, embeddings, retrieval, ranking and inference are not implemented yet. Add dependencies only when needed. No Docker runtime or accuracy claims for this iteration yet.
+Start with [the original assignment archive](docs/package/SugenEngTest.tgz), [the brief](docs/BRIEF.md), the supplied datasets, [the official scorer](scripts/score.py), and the [experiment notebook](notebooks/01_encoder_experiments.ipynb). The scaffold implements typed settings and logging only; enrichment, embeddings, retrieval, ranking and inference are not implemented yet. Add dependencies only when needed. No Docker runtime or accuracy claims for this iteration yet.
 
 ## Package layout
 

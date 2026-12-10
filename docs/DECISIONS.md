@@ -1,9 +1,48 @@
-# Decision log
+# Morbitype decisions
 
-## 2026-12-10 — Iteration 3 scaffold
+## 2026-12-10
 
-Previous versions are preserved in archive/v1 and archive/v2. Restore only configuration, logging and operation timing; keep model and retrieval implementations deferred until notebook experiments justify them. Default file logging off and settings lazy to minimize machine-specific side effects. Python 3.12 is the initial development target for compatibility with ML packages. Revisit after selecting an encoder. No accuracy or runtime measurements for the new implementation yet.
+### Archival and restart
 
-## 2026-12-10 — Organize subpackages
+- Preserved [v1](https://github.com/KayvanShah1/morbitype/tree/archive/v1) (original main, `1c92110`) and [v2](https://github.com/KayvanShah1/morbitype/tree/archive/v2) (finalization refactor, `ed6e2f6`) with their complete histories.
+- Restarted main with a clean working tree in `55777ba`, retaining the original datasets, brief and official scorer. Restored the original assignment archive from v1.
+- Retained configuration, logging and operation timing in `69ef6e5`; deferred the previous retrieval and model implementations.
+- The archived enriched lexical score was 35.0/75, the best local hybrid score was 38.7/75, and candidate-union recall was 91.7% on 60 development notes. These are historical baselines, not results for the restart.
 
-Separate offline data pipelines, local model encoding and external API clients into dataset, models and api subpackages of the same Python distribution. This follows the distinct execution lifecycles without introducing a workspace or duplicated configuration. Keep generated embeddings separate from prepared catalogue data. Modules remain placeholders pending experiments; no new runtime dependencies or accuracy claims.
+### Package structure and data lifecycle
+
+- Organized the scaffold into `dataset/`, `models/` and `api/` in `12c1ac3`, with shared settings and utilities.
+- Chose one Python distribution rather than independent workspace packages.
+- Separate raw, prepared and embedded data; keep external clients in `api/` and reuse the local encoder for offline and inference workloads.
+- Keep scripts thin. Implement each stage after the notebook experiment demonstrates a need.
+
+```mermaid
+flowchart LR
+    A["WHO API"] --> B["Raw data"]
+    B --> C["Prepared catalogue"]
+    C --> D["Embeddings"]
+    M["Shared encoder"] --> D
+    M --> E["Query embedding"]
+    E --> F["Retrieval and ranking"]
+    D --> F
+```
+
+### Settings and logging
+
+- Load settings lazily, use explicit project-local directories, and disable file logging by default.
+- Use temporary paths in tests; avoid import-time filesystem writes.
+- AppData access in the previous implementation has not been reproduced or diagnosed.
+
+### Build and tooling
+
+- Restored the original `uv_build` backend and Ruff configuration from v1.
+- Reverted the initial Python 3.12 scaffold choice to the original Python 3.14 to align with Ruff's `py314` target.
+- Retain only the current scaffold dependencies; do not restore the old workspace or unused ML dependencies.
+- Resolve and generate a fresh lockfile for the new dependency set; do not copy the obsolete lockfile.
+
+### Evaluation and thresholds
+
+- Compare frozen encoders, data representations and clinical ranking against the official scorer.
+- Treat candidate recall as a diagnostic metric and prioritize exact top-1 and top-3 accuracy.
+- No similarity thresholds, ranking weights or encoder choices are finalized; determine these from measured experiments.
+- The restart has no measured accuracy or runtime results yet. Revisit model compatibility and dependency choices when implementing the first encoder.
