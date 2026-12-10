@@ -58,3 +58,9 @@ flowchart LR
 - Condensed root AGENTS.md to non-overlapping engineering rules and one verification checklist; moved package descriptions to src/morbitype/README.md.
 - Reframed the root README around clinical coding purpose, public market evidence, intended architecture and basic setup. Use status/stack badges only for verified project attributes; no performance or deployment claims for the scaffold.
 - Preserve historical documentation and benchmark materials separately. No application or dependency changes.
+
+### Settings parity with the original scaffold
+
+- Restored project-relative model dumps, field documentation, grouped settings, and the executable settings/logging check from the first scaffold (`3138f40`).
+- Added explicit idempotent workspace directory initialization, including raw data, processed data, embeddings and models. Keep construction and imports free of filesystem writes; the settings module entry point initializes directories deliberately.
+- Exclude provider credentials from diagnostic logs. Keep lazy loading and opt-in file logging to avoid the earlier machine-specific side effects.

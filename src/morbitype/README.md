@@ -54,6 +54,14 @@ External API transport stays in `api/`; the encoder is shared between batch prep
 
 Use the root [environment template](../../.env.example). Settings load lazily through `get_settings()`; `PROJECT_ROOT` may override the default workspace. File logging is opt-in. Model caches must be configured explicitly when model dependencies are introduced.
 
+Initialize workspace directories and inspect the loaded configuration and logging (provider credentials are excluded):
+
+```bash
+uv run python -m morbitype.settings
+```
+
+Settings construction does not create directories. Workflow entry points can call `get_settings().initialize_paths()` when needed.
+
 Start with the [experiment notebook](../../notebooks/01_encoder_experiments.ipynb), inspect errors using the [official scorer](../../scripts/score.py), and promote only useful experiments to modules. Run the following from the repository root:
 
 ```bash
