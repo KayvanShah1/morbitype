@@ -52,3 +52,9 @@ flowchart LR
 - Restored durable engineering principles and verification-first guidance from both archival versions, adapted to the new subpackages and independent project scope.
 - Keep one root-level `AGENTS.md` for Codex discovery. Introduce nested files only when directory-specific requirements arise.
 - Separate targeted development checks from final milestone verification; record actual outcomes and blockers. Do not reinstate the archived retrieval strategy or obsolete submission requirements as mandatory implementation steps.
+
+### Documentation simplification
+
+- Condensed root AGENTS.md to non-overlapping engineering rules and one verification checklist; moved package descriptions to src/morbitype/README.md.
+- Reframed the root README around clinical coding purpose, public market evidence, intended architecture and basic setup. Use status/stack badges only for verified project attributes; no performance or deployment claims for the scaffold.
+- Preserve historical documentation and benchmark materials separately. No application or dependency changes.
